@@ -10,6 +10,8 @@
 
 **Unibeauty** 是一个囊括 GitHub 与 Hugging Face 公开生态中 **五大主流人脸颜值 / 吸引力基准数据集**（共 **10,688 张**经跨集防泄漏去重的人脸图像）联合训练而成的深度学习颜值打分系统。模型采用 **现代纯卷积网络 (`ConvNeXt-Small`) + 层次化视觉 Transformer (`Swin-Small`)** 异构双骨干融合架构，将不同学术数据集的多元评分量表统一归纳至 **`0.0 ~ 10.0` 分**，开箱即支持单图及数万张规模图片文件夹的高吞吐批量打分。
 
+> 🎬 **原理讲解与 20 位中外名人全分段实测视频（1080p Full HD · 真人感语音配音）**：[**点击查看 / 下载 `assets/unibeauty_intro_demo.mp4` (11.5 MB)**](assets/unibeauty_intro_demo.mp4)
+
 ---
 
 ## 🌟 全分段中外名人实测颜值图鉴（`0.0 – 10.0` 统一量表）
@@ -150,6 +152,7 @@ python inference.py \
 ```text
 Unibeauty/
 ├── assets/
+│   ├── unibeauty_intro_demo.mp4       # 1080p 原理与全分段名人实测有声解说视频
 │   ├── celebrity_score_spectrum.png   # 0.0-10.0 全分段中外名人颜值光谱总览图
 │   ├── training_curves.png            # 双骨干训练收敛曲线
 │   ├── test_scatter_benchmarks.png    # 四大公开基准测试集散点拟合图
