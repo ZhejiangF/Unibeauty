@@ -10,7 +10,7 @@
 
 **Unibeauty** 是一个囊括 GitHub 与 Hugging Face 公开生态中 **五大主流人脸颜值 / 吸引力基准数据集**（共 **10,688 张**经跨集防泄漏去重的人脸图像）联合训练而成的深度学习颜值打分系统。模型采用 **现代纯卷积网络 (`ConvNeXt-Small`) + 层次化视觉 Transformer (`Swin-Small`)** 异构双骨干融合架构，将不同学术数据集的多元评分量表统一归纳至 **`0.0 ~ 10.0` 分**，开箱即支持单图及数万张规模图片文件夹的高吞吐批量打分。
 
-> 🎬 **原理讲解与 20 位中外名人全分段实测视频（1080p Full HD · 真人感语音配音）**：[**点击查看 / 下载 `assets/unibeauty_intro_demo.mp4` (11.5 MB)**](assets/unibeauty_intro_demo.mp4)
+> 🎬 **原理讲解与中外名人全分段实测视频（1080p Full HD · 真人感语音配音 · 含免责声明）**：[**点击查看 / 下载 `assets/unibeauty_intro_demo.mp4` (12.8 MB)**](assets/unibeauty_intro_demo.mp4)
 
 ---
 
@@ -22,7 +22,7 @@
 > - **公开数据集标注差异**：本次评分模型完全基于公开学术数据集训练，不同公开库在采样人群与主观打分上可能存在标注性差异与分布偏好。
 > - **仅供技术参考**：审美具有高度主观性与多元性，以下结果仅供算法分布演示参考——**自己喜欢的肯定是满分 💯！**
 
-以下全部评分均由仓库内置权重 **`UniBeauty-Ensemble`（开启 `MTCNN` 自动正脸对齐 + `2x` 镜像翻转 TTA）** 对维基共享资源（Wikimedia Commons）开放许可肖像**真实推理生成，未经任何人工干预或改分**，完整覆盖从低分段到高分段的全部真实评分梯度（包含 **10 位中国名人 + 10 位外国名人**）：
+以下全部评分均由仓库内置权重 **`UniBeauty-Ensemble`（开启 `MTCNN` 自动正脸对齐 + `2x` 镜像翻转 TTA）** 对维基共享资源（Wikimedia Commons）开放许可肖像**真实推理生成，未经任何人工干预或改分**，完整覆盖从低分段到高分段的全部真实评分梯度（包含 **11 位中国名人 + 11 位外国名人，共 22 位**）：
 
 <p align="center">
   <img src="assets/celebrity_score_spectrum.png" width="100%" alt="Unibeauty 全分段中外名人实测颜值光谱"/>
@@ -42,11 +42,15 @@
 | :---: | :---: | :---: | :---: |
 | 🇨🇳 中国 · **`7.93 / 10`**<br>争议度 `±1.75` | 🇨🇳 中国 · **`7.93 / 10`**<br>争议度 `±1.75` | 🌍 外国 · **`7.59 / 10`**<br>争议度 `±1.84` | 🇨🇳 中国 · **`7.52 / 10`**<br>争议度 `±1.79` |
 
-#### 3. `6.0 – 7.5` 气质魅力段（活动现场照 / 局部遮挡或熟龄期风采）
+#### 3. `6.0 – 7.5` 俊朗与气质魅力段（青年影展抓拍 / 活动现场照或局部遮挡风采）
 
-| <img src="assets/celebrities/gao_yuanyuan.jpg" width="160"/><br>**高圆圆**<br>`Gao Yuanyuan` | <img src="assets/celebrities/henry_cavill.jpg" width="160"/><br>**亨利·卡维尔**<br>`Henry Cavill` | <img src="assets/celebrities/louis_koo.jpg" width="160"/><br>**古天乐**<br>`Louis Koo` | <img src="assets/celebrities/brad_pitt.jpg" width="160"/><br>**布拉德·皮特**<br>`Brad Pitt` |
-| :---: | :---: | :---: | :---: |
-| 🇨🇳 中国 · **`6.90 / 10`**<br>争议度 `±1.98` | 🌍 外国 · **`6.56 / 10`**<br>争议度 `±1.95` | 🇨🇳 中国 · **`6.07 / 10`**<br>争议度 `±1.90` | 🌍 外国 · **`6.04 / 10`**<br>争议度 `±1.97` |
+| <img src="assets/celebrities/wang_leehom.jpg" width="160"/><br>**王力宏**<br>`Wang Leehom` | <img src="assets/celebrities/leonardo_dicaprio_young.jpg" width="160"/><br>**莱昂纳多 (青年)**<br>`Leonardo DiCaprio (2000)` | <img src="assets/celebrities/gao_yuanyuan.jpg" width="160"/><br>**高圆圆**<br>`Gao Yuanyuan` |
+| :---: | :---: | :---: |
+| 🇨🇳 中国 · **`7.14 / 10`**<br>争议度 `±1.87` | 🌍 外国 · **`6.95 / 10`**<br>争议度 `±1.90` | 🇨🇳 中国 · **`6.90 / 10`**<br>争议度 `±1.98` |
+
+| <img src="assets/celebrities/henry_cavill.jpg" width="160"/><br>**亨利·卡维尔**<br>`Henry Cavill` | <img src="assets/celebrities/louis_koo.jpg" width="160"/><br>**古天乐**<br>`Louis Koo` | <img src="assets/celebrities/brad_pitt.jpg" width="160"/><br>**布拉德·皮特**<br>`Brad Pitt` |
+| :---: | :---: | :---: |
+| 🌍 外国 · **`6.56 / 10`**<br>争议度 `±1.95` | 🇨🇳 中国 · **`6.07 / 10`**<br>争议度 `±1.90` | 🌍 外国 · **`6.04 / 10`**<br>争议度 `±1.97` |
 
 #### 4. `3.7 – 6.0` 端正写实段（自然抓拍光影 / 成熟年龄纹理）
 
@@ -162,7 +166,7 @@ Unibeauty/
 │   ├── celebrity_score_spectrum.png   # 0.0-10.0 全分段中外名人颜值光谱总览图
 │   ├── training_curves.png            # 双骨干训练收敛曲线
 │   ├── test_scatter_benchmarks.png    # 四大公开基准测试集散点拟合图
-│   └── celebrities/                   # 20 位中外名人裁剪头像与实测评分 CSV
+│   └── celebrities/                   # 22 位中外名人裁剪头像与实测评分 CSV
 ├── checkpoints/
 │   ├── unibeauty_convnext_small_best.pt  # ConvNeXt-Small 最佳训练权重
 │   └── unibeauty_swin_small_best.pt      # Swin-Small 最佳训练权重
