@@ -13,3 +13,5 @@ _tmp_chunks_v2/
 checkpoints/unibeauty_v2_teacher_fp16.pt
 checkpoints/unibeauty_v2_teacher_best.pt
 checkpoints/unibeauty_v2_student_best.pt
+checkpoints/unibeauty_v25_teacher_fp16.pt
+checkpoints/unibeauty_v25_teacher_best.pt

@@ -142,12 +142,25 @@ class BidirectionalCrossAttention(nn.Module):
 
 class MultiParadigmV2Head(nn.Module):
     """
-    Unibeauty v2 统一解耦与 33-bin 细粒度预测头（Teacher 与 Student 共享一致的输出接口）。
+    Unibeauty v2 / v2.5 统一解耦与 33-bin 细粒度预测头（Teacher 与 Student 共享一致的输出接口）。
+    - v2 默认: num_nuis=4 ([光照, 姿态, 遮挡, 年龄]), geom_anchor=False
+    - v2.5 升级: num_nuis=5 (+清晰度/模糊代理), geom_dim=48, geom_anchor=True（纯 3D 几何骨相残差锚定）
     """
 
-    def __init__(self, in_dim: int = 512, num_domains: int = 5, num_bins: int = 33):
+    def __init__(
+        self,
+        in_dim: int = 512,
+        num_domains: int = 5,
+        num_bins: int = 33,
+        num_nuis: int = 4,
+        geom_dim: int = 8,
+        geom_anchor: bool = False,
+    ):
         super().__init__()
         self.num_bins = num_bins
+        self.num_nuis = num_nuis
+        self.geom_dim = geom_dim
+        self.geom_anchor = geom_anchor
 
         # 骨相/美学核心表征 z_face 与拍摄干扰表征 z_nuisance 解耦投影
         self.face_proj = nn.Sequential(
@@ -165,8 +178,20 @@ class MultiParadigmV2Head(nn.Module):
             nn.LayerNorm(128),
         )
 
-        # 拍摄干扰 4 维显式回归头: [light_quality, pose_dev, occlusion_proxy, age_proxy]
-        self.nuis_head = nn.Linear(128, 4)
+        # v2.5 专属：48 维纯五官/脸型几何结构直接锚定至 z_face（对模糊与画质退化天然免疫）
+        if geom_anchor:
+            self.geom_face_anchor = nn.Sequential(
+                nn.LayerNorm(geom_dim),
+                nn.Linear(geom_dim, 128),
+                nn.GELU(),
+                nn.Linear(128, 256),
+                nn.LayerNorm(256),
+            )
+            self.geom_anchor_gate = nn.Parameter(torch.tensor(0.0))
+            self.z_face_norm = nn.LayerNorm(256)
+
+        # 拍摄干扰显式回归头: v2 为 4 维, v2.5 为 5 维 (+sharpness_proxy)
+        self.nuis_head = nn.Linear(128, num_nuis)
 
         # 纯骨相基准分头 (排除光线/姿态/遮挡干扰)
         self.bone_head = nn.Sequential(
@@ -201,12 +226,20 @@ class MultiParadigmV2Head(nn.Module):
 
         self.register_buffer("bin_anchors", torch.linspace(0.0, 1.0, num_bins))
 
-    def forward(self, fused: torch.Tensor, domain_id: Optional[torch.Tensor] = None) -> Dict[str, torch.Tensor]:
+    def forward(
+        self,
+        fused: torch.Tensor,
+        domain_id: Optional[torch.Tensor] = None,
+        geom_feat: Optional[torch.Tensor] = None,
+    ) -> Dict[str, torch.Tensor]:
         f32 = fused.float()
         if domain_id is None:
             domain_id = torch.zeros(f32.size(0), dtype=torch.long, device=f32.device)
 
         z_face = self.face_proj(f32)     # (B, 256)
+        if self.geom_anchor and geom_feat is not None:
+            g_anchor = self.geom_face_anchor(geom_feat.float())
+            z_face = self.z_face_norm(z_face + torch.sigmoid(self.geom_anchor_gate) * g_anchor)
         z_nuis = self.nuis_proj(f32)     # (B, 128)
         nuis_pred = torch.sigmoid(self.nuis_head(z_nuis))  # (B, 4)
 
@@ -262,9 +295,15 @@ class UniBeautyV2Teacher(nn.Module):
         num_domains: int = 5,
         num_bins: int = 33,
         pretrained_conv: bool = True,
+        geom_dim: int = 8,
+        num_nuis: int = 4,
+        geom_anchor: bool = False,
     ):
         super().__init__()
         self.conv_backbone_name = conv_backbone
+        self.geom_dim = geom_dim
+        self.num_nuis = num_nuis
+        self.geom_anchor = geom_anchor
         self.farl = FaRLVisionBackbone(img_size=384)
         if farl_ckpt:
             self.farl.load_farl_checkpoint(farl_ckpt)
@@ -275,7 +314,15 @@ class UniBeautyV2Teacher(nn.Module):
         d_fuse = 384
         self.proj_farl_tok = nn.Linear(768, d_fuse)
         self.proj_conv_tok = nn.Linear(conv_dim, d_fuse)
-        self.geom_proj = nn.Sequential(nn.Linear(8, 128), nn.GELU(), nn.Linear(128, 128))
+        if geom_dim == 8:
+            self.geom_proj = nn.Sequential(nn.Linear(8, 128), nn.GELU(), nn.Linear(128, 128))
+        else:
+            self.geom_proj = nn.Sequential(
+                nn.LayerNorm(geom_dim),
+                nn.Linear(geom_dim, 128),
+                nn.GELU(),
+                nn.Linear(128, 128),
+            )
 
         self.xattn = BidirectionalCrossAttention(dim=d_fuse, num_heads=6, dropout=0.1)
         self.fuse_neck = nn.Sequential(
@@ -283,7 +330,14 @@ class UniBeautyV2Teacher(nn.Module):
             nn.LayerNorm(512),
             nn.GELU(),
         )
-        self.head = MultiParadigmV2Head(in_dim=512, num_domains=num_domains, num_bins=num_bins)
+        self.head = MultiParadigmV2Head(
+            in_dim=512,
+            num_domains=num_domains,
+            num_bins=num_bins,
+            num_nuis=num_nuis,
+            geom_dim=geom_dim,
+            geom_anchor=geom_anchor,
+        )
 
     def forward(
         self,
@@ -303,12 +357,15 @@ class UniBeautyV2Teacher(nn.Module):
         ga = ta_f.mean(dim=1)
         gb = tb_f.mean(dim=1)
         if geom_feat is None:
-            geom_feat = torch.tensor([[0.35, 0.0, 0.0, 0.25, 0.25, 0.85, 1.0, 0.0]], device=x_clip.device).expand(x_clip.size(0), -1)
+            if self.geom_dim == 8:
+                geom_feat = torch.tensor([[0.35, 0.0, 0.0, 0.25, 0.25, 0.85, 1.0, 0.0]], device=x_clip.device).expand(x_clip.size(0), -1)
+            else:
+                geom_feat = torch.full((x_clip.size(0), self.geom_dim), 0.5, device=x_clip.device)
         g_emb = self.geom_proj(geom_feat.to(ga.dtype))
 
         fused_in = torch.cat([farl_cls.to(ga.dtype), ga, gb, g_emb], dim=-1)
         fused = self.fuse_neck(fused_in)
-        return self.head(fused, domain_id=domain_id)
+        return self.head(fused, domain_id=domain_id, geom_feat=geom_feat)
 
 
 class UniBeautyV2Student(nn.Module):
