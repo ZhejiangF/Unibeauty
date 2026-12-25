@@ -1,0 +1,1943 @@
+{
+  "models_trained": {
+    "convnext_small": "convnext_small.fb_in22k_ft_in1k",
+    "swin_small": "swin_small_patch4_window7_224.ms_in22k_ft_in1k"
+  },
+  "histories": {
+    "convnext_small": [
+      {
+        "epoch": 1,
+        "train_loss": 0.27025,
+        "source": "RAW",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.8781,
+            "SRCC": 0.8714,
+            "MAE": 0.2709,
+            "RMSE": 0.3657,
+            "PC_universal_no_domain": 0.8784
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7044,
+            "SRCC": 0.7092,
+            "MAE": 0.8435,
+            "RMSE": 1.1312,
+            "PC_universal_no_domain": 0.7075
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6251,
+            "SRCC": 0.6013,
+            "MAE": 0.5933,
+            "RMSE": 0.684,
+            "PC_universal_no_domain": 0.5934
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.8388,
+            "SRCC": 0.7501,
+            "MAE": 0.4062,
+            "RMSE": 0.4785,
+            "PC_universal_no_domain": 0.856
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.8628,
+              "MAE": 0.312,
+              "RMSE": 0.4254
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.8942,
+              "MAE": 0.2622,
+              "RMSE": 0.3474
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.89,
+              "MAE": 0.2697,
+              "RMSE": 0.3451
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.8862,
+              "MAE": 0.1891,
+              "RMSE": 0.245
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.9002,
+            "Accuracy": 0.815,
+            "F1": 0.8356
+          },
+          "mean_continuous_PC": 0.7616
+        }
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.19474,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9005,
+            "SRCC": 0.8898,
+            "MAE": 0.2222,
+            "RMSE": 0.2984,
+            "PC_universal_no_domain": 0.9005
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7505,
+            "SRCC": 0.7485,
+            "MAE": 0.685,
+            "RMSE": 0.934,
+            "PC_universal_no_domain": 0.7487
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6808,
+            "SRCC": 0.7677,
+            "MAE": 0.5702,
+            "RMSE": 0.673,
+            "PC_universal_no_domain": 0.6645
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9137,
+            "SRCC": 0.7916,
+            "MAE": 0.2761,
+            "RMSE": 0.3445,
+            "PC_universal_no_domain": 0.916
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.8786,
+              "MAE": 0.2586,
+              "RMSE": 0.3438
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9256,
+              "MAE": 0.1985,
+              "RMSE": 0.2672
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9072,
+              "MAE": 0.229,
+              "RMSE": 0.3099
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.8982,
+              "MAE": 0.184,
+              "RMSE": 0.2314
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.9021,
+            "Accuracy": 0.83,
+            "F1": 0.8381
+          },
+          "mean_continuous_PC": 0.8114
+        }
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.14871,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9161,
+            "SRCC": 0.9053,
+            "MAE": 0.2049,
+            "RMSE": 0.2763,
+            "PC_universal_no_domain": 0.9159
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7625,
+            "SRCC": 0.7657,
+            "MAE": 0.6615,
+            "RMSE": 0.9104,
+            "PC_universal_no_domain": 0.7637
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6868,
+            "SRCC": 0.7651,
+            "MAE": 0.5658,
+            "RMSE": 0.6653,
+            "PC_universal_no_domain": 0.6815
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9329,
+            "SRCC": 0.8218,
+            "MAE": 0.243,
+            "RMSE": 0.3073,
+            "PC_universal_no_domain": 0.933
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9022,
+              "MAE": 0.2317,
+              "RMSE": 0.3129
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9325,
+              "MAE": 0.1839,
+              "RMSE": 0.2486
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.915,
+              "MAE": 0.2248,
+              "RMSE": 0.3
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9109,
+              "MAE": 0.172,
+              "RMSE": 0.2143
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.91,
+            "Accuracy": 0.845,
+            "F1": 0.8517
+          },
+          "mean_continuous_PC": 0.8246
+        }
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.11615,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9224,
+            "SRCC": 0.9087,
+            "MAE": 0.1933,
+            "RMSE": 0.2651,
+            "PC_universal_no_domain": 0.9221
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7644,
+            "SRCC": 0.771,
+            "MAE": 0.6534,
+            "RMSE": 0.8999,
+            "PC_universal_no_domain": 0.7652
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.7019,
+            "SRCC": 0.762,
+            "MAE": 0.5208,
+            "RMSE": 0.616,
+            "PC_universal_no_domain": 0.7046
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9369,
+            "SRCC": 0.8313,
+            "MAE": 0.2237,
+            "RMSE": 0.2884,
+            "PC_universal_no_domain": 0.9343
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9096,
+              "MAE": 0.2165,
+              "RMSE": 0.3006
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9376,
+              "MAE": 0.1695,
+              "RMSE": 0.2328
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9201,
+              "MAE": 0.2261,
+              "RMSE": 0.2982
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9207,
+              "MAE": 0.1651,
+              "RMSE": 0.2076
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.9059,
+            "Accuracy": 0.835,
+            "F1": 0.8406
+          },
+          "mean_continuous_PC": 0.8314
+        }
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.08945,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9241,
+            "SRCC": 0.9096,
+            "MAE": 0.1888,
+            "RMSE": 0.2608,
+            "PC_universal_no_domain": 0.924
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7633,
+            "SRCC": 0.7726,
+            "MAE": 0.6463,
+            "RMSE": 0.895,
+            "PC_universal_no_domain": 0.7622
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.7126,
+            "SRCC": 0.7557,
+            "MAE": 0.488,
+            "RMSE": 0.5796,
+            "PC_universal_no_domain": 0.717
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9451,
+            "SRCC": 0.8671,
+            "MAE": 0.1988,
+            "RMSE": 0.2667,
+            "PC_universal_no_domain": 0.9424
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9097,
+              "MAE": 0.2127,
+              "RMSE": 0.2993
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.941,
+              "MAE": 0.164,
+              "RMSE": 0.2249
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9256,
+              "MAE": 0.2165,
+              "RMSE": 0.2855
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9172,
+              "MAE": 0.1662,
+              "RMSE": 0.2132
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.9045,
+            "Accuracy": 0.84,
+            "F1": 0.8431
+          },
+          "mean_continuous_PC": 0.8363
+        }
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.06695,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9259,
+            "SRCC": 0.9115,
+            "MAE": 0.1873,
+            "RMSE": 0.2574,
+            "PC_universal_no_domain": 0.9257
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7634,
+            "SRCC": 0.7726,
+            "MAE": 0.6425,
+            "RMSE": 0.8845,
+            "PC_universal_no_domain": 0.7616
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.7026,
+            "SRCC": 0.7571,
+            "MAE": 0.4606,
+            "RMSE": 0.556,
+            "PC_universal_no_domain": 0.7099
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9484,
+            "SRCC": 0.875,
+            "MAE": 0.1871,
+            "RMSE": 0.2584,
+            "PC_universal_no_domain": 0.9453
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9111,
+              "MAE": 0.2119,
+              "RMSE": 0.2965
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9441,
+              "MAE": 0.1615,
+              "RMSE": 0.218
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9253,
+              "MAE": 0.2165,
+              "RMSE": 0.2857
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.92,
+              "MAE": 0.1638,
+              "RMSE": 0.2117
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.9012,
+            "Accuracy": 0.83,
+            "F1": 0.8317
+          },
+          "mean_continuous_PC": 0.8351
+        }
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.05177,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9256,
+            "SRCC": 0.9114,
+            "MAE": 0.187,
+            "RMSE": 0.2567,
+            "PC_universal_no_domain": 0.9253
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7692,
+            "SRCC": 0.7771,
+            "MAE": 0.633,
+            "RMSE": 0.8719,
+            "PC_universal_no_domain": 0.7677
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6864,
+            "SRCC": 0.7362,
+            "MAE": 0.4604,
+            "RMSE": 0.5575,
+            "PC_universal_no_domain": 0.6961
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9486,
+            "SRCC": 0.8762,
+            "MAE": 0.1863,
+            "RMSE": 0.2589,
+            "PC_universal_no_domain": 0.9465
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9102,
+              "MAE": 0.211,
+              "RMSE": 0.2974
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.944,
+              "MAE": 0.1641,
+              "RMSE": 0.2175
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9249,
+              "MAE": 0.2122,
+              "RMSE": 0.2831
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9214,
+              "MAE": 0.1613,
+              "RMSE": 0.2077
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8964,
+            "Accuracy": 0.83,
+            "F1": 0.83
+          },
+          "mean_continuous_PC": 0.8325
+        }
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.04299,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9249,
+            "SRCC": 0.9111,
+            "MAE": 0.1875,
+            "RMSE": 0.2574,
+            "PC_universal_no_domain": 0.9243
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7695,
+            "SRCC": 0.7775,
+            "MAE": 0.6381,
+            "RMSE": 0.8724,
+            "PC_universal_no_domain": 0.7679
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6624,
+            "SRCC": 0.7023,
+            "MAE": 0.4574,
+            "RMSE": 0.5697,
+            "PC_universal_no_domain": 0.672
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9487,
+            "SRCC": 0.8778,
+            "MAE": 0.1825,
+            "RMSE": 0.2562,
+            "PC_universal_no_domain": 0.9466
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9096,
+              "MAE": 0.2113,
+              "RMSE": 0.2981
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9436,
+              "MAE": 0.1658,
+              "RMSE": 0.2183
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9248,
+              "MAE": 0.2109,
+              "RMSE": 0.2825
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9178,
+              "MAE": 0.1613,
+              "RMSE": 0.2096
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8968,
+            "Accuracy": 0.815,
+            "F1": 0.8177
+          },
+          "mean_continuous_PC": 0.8264
+        }
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.03638,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.924,
+            "SRCC": 0.9101,
+            "MAE": 0.1885,
+            "RMSE": 0.2587,
+            "PC_universal_no_domain": 0.9233
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7688,
+            "SRCC": 0.7782,
+            "MAE": 0.6426,
+            "RMSE": 0.8712,
+            "PC_universal_no_domain": 0.7671
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6545,
+            "SRCC": 0.6885,
+            "MAE": 0.4617,
+            "RMSE": 0.5774,
+            "PC_universal_no_domain": 0.6639
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9474,
+            "SRCC": 0.8789,
+            "MAE": 0.1848,
+            "RMSE": 0.2613,
+            "PC_universal_no_domain": 0.9456
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9072,
+              "MAE": 0.2144,
+              "RMSE": 0.3018
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9442,
+              "MAE": 0.1648,
+              "RMSE": 0.2174
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9244,
+              "MAE": 0.2118,
+              "RMSE": 0.2839
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9176,
+              "MAE": 0.1613,
+              "RMSE": 0.2082
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8944,
+            "Accuracy": 0.83,
+            "F1": 0.8317
+          },
+          "mean_continuous_PC": 0.8237
+        }
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.03078,
+        "source": "RAW",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.924,
+            "SRCC": 0.9115,
+            "MAE": 0.1944,
+            "RMSE": 0.2621,
+            "PC_universal_no_domain": 0.9234
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7714,
+            "SRCC": 0.7807,
+            "MAE": 0.6363,
+            "RMSE": 0.8642,
+            "PC_universal_no_domain": 0.7696
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6539,
+            "SRCC": 0.6703,
+            "MAE": 0.4642,
+            "RMSE": 0.5814,
+            "PC_universal_no_domain": 0.6622
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9444,
+            "SRCC": 0.8765,
+            "MAE": 0.1905,
+            "RMSE": 0.2619,
+            "PC_universal_no_domain": 0.9411
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.907,
+              "MAE": 0.2191,
+              "RMSE": 0.3044
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9432,
+              "MAE": 0.1711,
+              "RMSE": 0.2199
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9243,
+              "MAE": 0.2215,
+              "RMSE": 0.2918
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9174,
+              "MAE": 0.1665,
+              "RMSE": 0.2117
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8952,
+            "Accuracy": 0.83,
+            "F1": 0.8333
+          },
+          "mean_continuous_PC": 0.8234
+        }
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.02765,
+        "source": "RAW",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.923,
+            "SRCC": 0.9106,
+            "MAE": 0.191,
+            "RMSE": 0.261,
+            "PC_universal_no_domain": 0.9222
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7707,
+            "SRCC": 0.7798,
+            "MAE": 0.6387,
+            "RMSE": 0.8666,
+            "PC_universal_no_domain": 0.7689
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6504,
+            "SRCC": 0.6507,
+            "MAE": 0.4556,
+            "RMSE": 0.5767,
+            "PC_universal_no_domain": 0.6588
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9462,
+            "SRCC": 0.8795,
+            "MAE": 0.1839,
+            "RMSE": 0.259,
+            "PC_universal_no_domain": 0.9441
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9063,
+              "MAE": 0.2173,
+              "RMSE": 0.3036
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9435,
+              "MAE": 0.1656,
+              "RMSE": 0.2186
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9241,
+              "MAE": 0.2184,
+              "RMSE": 0.2892
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.916,
+              "MAE": 0.1641,
+              "RMSE": 0.2114
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8951,
+            "Accuracy": 0.825,
+            "F1": 0.8293
+          },
+          "mean_continuous_PC": 0.8226
+        }
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.02755,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9234,
+            "SRCC": 0.911,
+            "MAE": 0.189,
+            "RMSE": 0.2596,
+            "PC_universal_no_domain": 0.9227
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7711,
+            "SRCC": 0.7799,
+            "MAE": 0.6378,
+            "RMSE": 0.8658,
+            "PC_universal_no_domain": 0.7693
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6463,
+            "SRCC": 0.6396,
+            "MAE": 0.4526,
+            "RMSE": 0.5779,
+            "PC_universal_no_domain": 0.6544
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9466,
+            "SRCC": 0.8801,
+            "MAE": 0.1859,
+            "RMSE": 0.2622,
+            "PC_universal_no_domain": 0.9449
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9064,
+              "MAE": 0.2165,
+              "RMSE": 0.3029
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9442,
+              "MAE": 0.1644,
+              "RMSE": 0.2181
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9237,
+              "MAE": 0.2115,
+              "RMSE": 0.2844
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9166,
+              "MAE": 0.1614,
+              "RMSE": 0.2093
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8951,
+            "Accuracy": 0.825,
+            "F1": 0.8276
+          },
+          "mean_continuous_PC": 0.8219
+        }
+      }
+    ],
+    "swin_small": [
+      {
+        "epoch": 1,
+        "train_loss": 0.28388,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.8719,
+            "SRCC": 0.8583,
+            "MAE": 0.2901,
+            "RMSE": 0.3818,
+            "PC_universal_no_domain": 0.8745
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.6949,
+            "SRCC": 0.6839,
+            "MAE": 0.7581,
+            "RMSE": 1.0035,
+            "PC_universal_no_domain": 0.6846
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.4001,
+            "SRCC": 0.418,
+            "MAE": 0.7559,
+            "RMSE": 0.87,
+            "PC_universal_no_domain": 0.3612
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.8743,
+            "SRCC": 0.749,
+            "MAE": 0.4064,
+            "RMSE": 0.4841,
+            "PC_universal_no_domain": 0.8676
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.8578,
+              "MAE": 0.311,
+              "RMSE": 0.409
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9108,
+              "MAE": 0.2923,
+              "RMSE": 0.3819
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.8719,
+              "MAE": 0.2821,
+              "RMSE": 0.3855
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.8654,
+              "MAE": 0.2382,
+              "RMSE": 0.2962
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8671,
+            "Accuracy": 0.79,
+            "F1": 0.8019
+          },
+          "mean_continuous_PC": 0.7103
+        }
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.19534,
+        "source": "RAW",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9057,
+            "SRCC": 0.8965,
+            "MAE": 0.219,
+            "RMSE": 0.2907,
+            "PC_universal_no_domain": 0.9046
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7117,
+            "SRCC": 0.7176,
+            "MAE": 0.8387,
+            "RMSE": 1.1327,
+            "PC_universal_no_domain": 0.7085
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6011,
+            "SRCC": 0.6992,
+            "MAE": 0.4965,
+            "RMSE": 0.6268,
+            "PC_universal_no_domain": 0.5922
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9257,
+            "SRCC": 0.7948,
+            "MAE": 0.2587,
+            "RMSE": 0.3308,
+            "PC_universal_no_domain": 0.9249
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.8881,
+              "MAE": 0.2529,
+              "RMSE": 0.3319
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9314,
+              "MAE": 0.1869,
+              "RMSE": 0.2523
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.8995,
+              "MAE": 0.246,
+              "RMSE": 0.3175
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9059,
+              "MAE": 0.19,
+              "RMSE": 0.2402
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.9058,
+            "Accuracy": 0.815,
+            "F1": 0.8295
+          },
+          "mean_continuous_PC": 0.7861
+        }
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.16306,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9082,
+            "SRCC": 0.9014,
+            "MAE": 0.2168,
+            "RMSE": 0.2922,
+            "PC_universal_no_domain": 0.9064
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7287,
+            "SRCC": 0.7337,
+            "MAE": 0.7274,
+            "RMSE": 1.004,
+            "PC_universal_no_domain": 0.7289
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6121,
+            "SRCC": 0.7001,
+            "MAE": 0.514,
+            "RMSE": 0.6373,
+            "PC_universal_no_domain": 0.6012
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9087,
+            "SRCC": 0.79,
+            "MAE": 0.2849,
+            "RMSE": 0.3485,
+            "PC_universal_no_domain": 0.91
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.8858,
+              "MAE": 0.2546,
+              "RMSE": 0.3427
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9294,
+              "MAE": 0.1886,
+              "RMSE": 0.2532
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9134,
+              "MAE": 0.231,
+              "RMSE": 0.3066
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9066,
+              "MAE": 0.1793,
+              "RMSE": 0.2244
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.916,
+            "Accuracy": 0.83,
+            "F1": 0.8455
+          },
+          "mean_continuous_PC": 0.7894
+        }
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.1466,
+        "source": "RAW",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9068,
+            "SRCC": 0.9052,
+            "MAE": 0.2177,
+            "RMSE": 0.2907,
+            "PC_universal_no_domain": 0.9034
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7207,
+            "SRCC": 0.7237,
+            "MAE": 0.7002,
+            "RMSE": 0.9366,
+            "PC_universal_no_domain": 0.7188
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6589,
+            "SRCC": 0.7397,
+            "MAE": 0.4947,
+            "RMSE": 0.623,
+            "PC_universal_no_domain": 0.6469
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.928,
+            "SRCC": 0.8116,
+            "MAE": 0.2588,
+            "RMSE": 0.3222,
+            "PC_universal_no_domain": 0.9305
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.884,
+              "MAE": 0.2588,
+              "RMSE": 0.3393
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.927,
+              "MAE": 0.1935,
+              "RMSE": 0.2608
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9214,
+              "MAE": 0.2112,
+              "RMSE": 0.2821
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.8954,
+              "MAE": 0.1813,
+              "RMSE": 0.2309
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.897,
+            "Accuracy": 0.815,
+            "F1": 0.8263
+          },
+          "mean_continuous_PC": 0.8036
+        }
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.11997,
+        "source": "RAW",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.917,
+            "SRCC": 0.9114,
+            "MAE": 0.2076,
+            "RMSE": 0.2754,
+            "PC_universal_no_domain": 0.9169
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.715,
+            "SRCC": 0.7288,
+            "MAE": 0.7304,
+            "RMSE": 1.0163,
+            "PC_universal_no_domain": 0.7156
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6536,
+            "SRCC": 0.7086,
+            "MAE": 0.5077,
+            "RMSE": 0.6756,
+            "PC_universal_no_domain": 0.6532
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9305,
+            "SRCC": 0.7994,
+            "MAE": 0.2296,
+            "RMSE": 0.2919,
+            "PC_universal_no_domain": 0.9311
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.8999,
+              "MAE": 0.2362,
+              "RMSE": 0.3142
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9325,
+              "MAE": 0.192,
+              "RMSE": 0.2499
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9257,
+              "MAE": 0.2189,
+              "RMSE": 0.2804
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.924,
+              "MAE": 0.1642,
+              "RMSE": 0.2219
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8828,
+            "Accuracy": 0.77,
+            "F1": 0.781
+          },
+          "mean_continuous_PC": 0.804
+        }
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.10067,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9246,
+            "SRCC": 0.915,
+            "MAE": 0.1958,
+            "RMSE": 0.2619,
+            "PC_universal_no_domain": 0.9237
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7234,
+            "SRCC": 0.7316,
+            "MAE": 0.7078,
+            "RMSE": 0.9758,
+            "PC_universal_no_domain": 0.7243
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6265,
+            "SRCC": 0.6885,
+            "MAE": 0.4456,
+            "RMSE": 0.6133,
+            "PC_universal_no_domain": 0.6279
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9327,
+            "SRCC": 0.8191,
+            "MAE": 0.227,
+            "RMSE": 0.2896,
+            "PC_universal_no_domain": 0.9329
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9059,
+              "MAE": 0.231,
+              "RMSE": 0.3086
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9428,
+              "MAE": 0.1651,
+              "RMSE": 0.2213
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9305,
+              "MAE": 0.2112,
+              "RMSE": 0.2723
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9171,
+              "MAE": 0.1706,
+              "RMSE": 0.2143
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8973,
+            "Accuracy": 0.815,
+            "F1": 0.8195
+          },
+          "mean_continuous_PC": 0.8018
+        }
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.08563,
+        "source": "RAW",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9237,
+            "SRCC": 0.9112,
+            "MAE": 0.1921,
+            "RMSE": 0.2599,
+            "PC_universal_no_domain": 0.9219
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7108,
+            "SRCC": 0.7195,
+            "MAE": 0.7277,
+            "RMSE": 0.979,
+            "PC_universal_no_domain": 0.7114
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6875,
+            "SRCC": 0.7028,
+            "MAE": 0.431,
+            "RMSE": 0.5802,
+            "PC_universal_no_domain": 0.6888
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9375,
+            "SRCC": 0.8548,
+            "MAE": 0.2188,
+            "RMSE": 0.2818,
+            "PC_universal_no_domain": 0.94
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9048,
+              "MAE": 0.2292,
+              "RMSE": 0.3072
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.948,
+              "MAE": 0.1579,
+              "RMSE": 0.2145
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9214,
+              "MAE": 0.2137,
+              "RMSE": 0.2796
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9127,
+              "MAE": 0.1653,
+              "RMSE": 0.2118
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8907,
+            "Accuracy": 0.77,
+            "F1": 0.7909
+          },
+          "mean_continuous_PC": 0.8149
+        }
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.074,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9258,
+            "SRCC": 0.9144,
+            "MAE": 0.1906,
+            "RMSE": 0.2589,
+            "PC_universal_no_domain": 0.9249
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.728,
+            "SRCC": 0.7341,
+            "MAE": 0.707,
+            "RMSE": 0.9523,
+            "PC_universal_no_domain": 0.7278
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6429,
+            "SRCC": 0.6979,
+            "MAE": 0.4529,
+            "RMSE": 0.6024,
+            "PC_universal_no_domain": 0.6436
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.935,
+            "SRCC": 0.8418,
+            "MAE": 0.2187,
+            "RMSE": 0.2833,
+            "PC_universal_no_domain": 0.9359
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9089,
+              "MAE": 0.2217,
+              "RMSE": 0.3019
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9457,
+              "MAE": 0.1592,
+              "RMSE": 0.2151
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9244,
+              "MAE": 0.219,
+              "RMSE": 0.2836
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9171,
+              "MAE": 0.1659,
+              "RMSE": 0.2157
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8943,
+            "Accuracy": 0.83,
+            "F1": 0.8333
+          },
+          "mean_continuous_PC": 0.8079
+        }
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.06369,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9248,
+            "SRCC": 0.9138,
+            "MAE": 0.1904,
+            "RMSE": 0.2596,
+            "PC_universal_no_domain": 0.9241
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7252,
+            "SRCC": 0.7295,
+            "MAE": 0.7142,
+            "RMSE": 0.9559,
+            "PC_universal_no_domain": 0.7248
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6368,
+            "SRCC": 0.6939,
+            "MAE": 0.4512,
+            "RMSE": 0.6002,
+            "PC_universal_no_domain": 0.6349
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.932,
+            "SRCC": 0.8241,
+            "MAE": 0.2204,
+            "RMSE": 0.2871,
+            "PC_universal_no_domain": 0.9333
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9083,
+              "MAE": 0.2225,
+              "RMSE": 0.3018
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9453,
+              "MAE": 0.1588,
+              "RMSE": 0.2154
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9214,
+              "MAE": 0.2173,
+              "RMSE": 0.2885
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9162,
+              "MAE": 0.1652,
+              "RMSE": 0.2158
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8889,
+            "Accuracy": 0.805,
+            "F1": 0.8116
+          },
+          "mean_continuous_PC": 0.8047
+        }
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.05682,
+        "source": "RAW",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9248,
+            "SRCC": 0.9134,
+            "MAE": 0.1967,
+            "RMSE": 0.2662,
+            "PC_universal_no_domain": 0.9243
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7296,
+            "SRCC": 0.7344,
+            "MAE": 0.732,
+            "RMSE": 0.9772,
+            "PC_universal_no_domain": 0.7283
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6206,
+            "SRCC": 0.6877,
+            "MAE": 0.4631,
+            "RMSE": 0.6218,
+            "PC_universal_no_domain": 0.6178
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9353,
+            "SRCC": 0.8358,
+            "MAE": 0.206,
+            "RMSE": 0.2716,
+            "PC_universal_no_domain": 0.9369
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9102,
+              "MAE": 0.2236,
+              "RMSE": 0.306
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9432,
+              "MAE": 0.1682,
+              "RMSE": 0.2221
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9202,
+              "MAE": 0.2269,
+              "RMSE": 0.2979
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9162,
+              "MAE": 0.1737,
+              "RMSE": 0.2269
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8836,
+            "Accuracy": 0.81,
+            "F1": 0.819
+          },
+          "mean_continuous_PC": 0.8025
+        }
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.05294,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9249,
+            "SRCC": 0.9137,
+            "MAE": 0.1921,
+            "RMSE": 0.2598,
+            "PC_universal_no_domain": 0.9244
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.727,
+            "SRCC": 0.7322,
+            "MAE": 0.7184,
+            "RMSE": 0.9513,
+            "PC_universal_no_domain": 0.7261
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.622,
+            "SRCC": 0.6881,
+            "MAE": 0.4641,
+            "RMSE": 0.6181,
+            "PC_universal_no_domain": 0.6197
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9315,
+            "SRCC": 0.8237,
+            "MAE": 0.2149,
+            "RMSE": 0.2838,
+            "PC_universal_no_domain": 0.9337
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9101,
+              "MAE": 0.2208,
+              "RMSE": 0.2994
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.944,
+              "MAE": 0.1623,
+              "RMSE": 0.2176
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9213,
+              "MAE": 0.2188,
+              "RMSE": 0.2884
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9143,
+              "MAE": 0.1706,
+              "RMSE": 0.2204
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8832,
+            "Accuracy": 0.8,
+            "F1": 0.8077
+          },
+          "mean_continuous_PC": 0.8013
+        }
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.05133,
+        "source": "EMA",
+        "val_metrics": {
+          "scut_fbp5500": {
+            "n": 440,
+            "PC": 0.9249,
+            "SRCC": 0.9138,
+            "MAE": 0.1923,
+            "RMSE": 0.2595,
+            "PC_universal_no_domain": 0.9244
+          },
+          "mebeauty": {
+            "n": 227,
+            "PC": 0.7268,
+            "SRCC": 0.7318,
+            "MAE": 0.72,
+            "RMSE": 0.9525,
+            "PC_universal_no_domain": 0.726
+          },
+          "cfd3": {
+            "n": 30,
+            "PC": 0.6199,
+            "SRCC": 0.6881,
+            "MAE": 0.47,
+            "RMSE": 0.6245,
+            "PC_universal_no_domain": 0.6174
+          },
+          "scut_fbp500": {
+            "n": 69,
+            "PC": 0.9313,
+            "SRCC": 0.8225,
+            "MAE": 0.2153,
+            "RMSE": 0.2847,
+            "PC_universal_no_domain": 0.9333
+          },
+          "scut_fbp5500_subgroups": {
+            "asian_female": {
+              "n": 159,
+              "PC": 0.9106,
+              "MAE": 0.2207,
+              "RMSE": 0.2982
+            },
+            "asian_male": {
+              "n": 161,
+              "PC": 0.9439,
+              "MAE": 0.1624,
+              "RMSE": 0.2176
+            },
+            "caucasian_female": {
+              "n": 58,
+              "PC": 0.9208,
+              "MAE": 0.2186,
+              "RMSE": 0.2887
+            },
+            "caucasian_male": {
+              "n": 62,
+              "PC": 0.9141,
+              "MAE": 0.1722,
+              "RMSE": 0.2207
+            }
+          },
+          "celeba_attr": {
+            "n": 200,
+            "AUC": 0.8827,
+            "Accuracy": 0.805,
+            "F1": 0.8134
+          },
+          "mean_continuous_PC": 0.8007
+        }
+      }
+    ]
+  },
+  "test_reports": {
+    "convnext_small": {
+      "scut_fbp5500": {
+        "n": 1100,
+        "PC": 0.9271,
+        "SRCC": 0.9176,
+        "MAE": 0.1962,
+        "RMSE": 0.2606,
+        "PC_universal_no_domain": 0.9269
+      },
+      "mebeauty": {
+        "n": 532,
+        "PC": 0.7706,
+        "SRCC": 0.7381,
+        "MAE": 0.6926,
+        "RMSE": 0.9024,
+        "PC_universal_no_domain": 0.7692
+      },
+      "cfd3": {
+        "n": 30,
+        "PC": 0.6838,
+        "SRCC": 0.6205,
+        "MAE": 0.4413,
+        "RMSE": 0.5323,
+        "PC_universal_no_domain": 0.6779
+      },
+      "scut_fbp500": {
+        "n": 70,
+        "PC": 0.9132,
+        "SRCC": 0.8524,
+        "MAE": 0.2042,
+        "RMSE": 0.2582,
+        "PC_universal_no_domain": 0.9056
+      },
+      "scut_fbp5500_subgroups": {
+        "asian_female": {
+          "n": 404,
+          "PC": 0.9155,
+          "MAE": 0.21,
+          "RMSE": 0.281
+        },
+        "asian_male": {
+          "n": 394,
+          "PC": 0.9316,
+          "MAE": 0.1774,
+          "RMSE": 0.2378
+        },
+        "caucasian_female": {
+          "n": 171,
+          "PC": 0.9398,
+          "MAE": 0.2003,
+          "RMSE": 0.2592
+        },
+        "caucasian_male": {
+          "n": 131,
+          "PC": 0.912,
+          "MAE": 0.2048,
+          "RMSE": 0.2625
+        }
+      },
+      "celeba_attr": {
+        "n": 200,
+        "AUC": 0.8977,
+        "Accuracy": 0.84,
+        "F1": 0.8416
+      },
+      "mean_continuous_PC": 0.8237
+    },
+    "swin_small": {
+      "scut_fbp5500": {
+        "n": 1100,
+        "PC": 0.9201,
+        "SRCC": 0.9101,
+        "MAE": 0.2015,
+        "RMSE": 0.271,
+        "PC_universal_no_domain": 0.9197
+      },
+      "mebeauty": {
+        "n": 532,
+        "PC": 0.7632,
+        "SRCC": 0.7328,
+        "MAE": 0.7075,
+        "RMSE": 0.907,
+        "PC_universal_no_domain": 0.7602
+      },
+      "cfd3": {
+        "n": 30,
+        "PC": 0.6321,
+        "SRCC": 0.5568,
+        "MAE": 0.4883,
+        "RMSE": 0.5581,
+        "PC_universal_no_domain": 0.6269
+      },
+      "scut_fbp500": {
+        "n": 70,
+        "PC": 0.9008,
+        "SRCC": 0.8226,
+        "MAE": 0.209,
+        "RMSE": 0.2709,
+        "PC_universal_no_domain": 0.8956
+      },
+      "scut_fbp5500_subgroups": {
+        "asian_female": {
+          "n": 404,
+          "PC": 0.9051,
+          "MAE": 0.2192,
+          "RMSE": 0.2959
+        },
+        "asian_male": {
+          "n": 394,
+          "PC": 0.9227,
+          "MAE": 0.1829,
+          "RMSE": 0.2504
+        },
+        "caucasian_female": {
+          "n": 171,
+          "PC": 0.9324,
+          "MAE": 0.2059,
+          "RMSE": 0.2705
+        },
+        "caucasian_male": {
+          "n": 131,
+          "PC": 0.921,
+          "MAE": 0.1973,
+          "RMSE": 0.2497
+        }
+      },
+      "celeba_attr": {
+        "n": 200,
+        "AUC": 0.8844,
+        "Accuracy": 0.83,
+        "F1": 0.8396
+      },
+      "mean_continuous_PC": 0.8041
+    },
+    "unibeauty_ensemble": {
+      "scut_fbp5500": {
+        "n": 1100,
+        "PC": 0.9281,
+        "SRCC": 0.9191,
+        "MAE": 0.1937,
+        "RMSE": 0.2588,
+        "PC_universal_no_domain": 0.9279
+      },
+      "mebeauty": {
+        "n": 532,
+        "PC": 0.776,
+        "SRCC": 0.7451,
+        "MAE": 0.687,
+        "RMSE": 0.8878,
+        "PC_universal_no_domain": 0.7741
+      },
+      "cfd3": {
+        "n": 30,
+        "PC": 0.6772,
+        "SRCC": 0.5924,
+        "MAE": 0.4475,
+        "RMSE": 0.5236,
+        "PC_universal_no_domain": 0.6704
+      },
+      "scut_fbp500": {
+        "n": 70,
+        "PC": 0.9133,
+        "SRCC": 0.8506,
+        "MAE": 0.1986,
+        "RMSE": 0.2578,
+        "PC_universal_no_domain": 0.9072
+      },
+      "scut_fbp5500_subgroups": {
+        "asian_female": {
+          "n": 404,
+          "PC": 0.9148,
+          "MAE": 0.21,
+          "RMSE": 0.2818
+        },
+        "asian_male": {
+          "n": 394,
+          "PC": 0.9318,
+          "MAE": 0.1749,
+          "RMSE": 0.2371
+        },
+        "caucasian_female": {
+          "n": 171,
+          "PC": 0.9406,
+          "MAE": 0.1966,
+          "RMSE": 0.2571
+        },
+        "caucasian_male": {
+          "n": 131,
+          "PC": 0.9214,
+          "MAE": 0.1956,
+          "RMSE": 0.2493
+        }
+      },
+      "celeba_attr": {
+        "n": 200,
+        "AUC": 0.9015,
+        "Accuracy": 0.84,
+        "F1": 0.8476
+      },
+      "mean_continuous_PC": 0.8236
+    }
+  }
+}

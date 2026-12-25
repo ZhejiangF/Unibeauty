@@ -1,0 +1,21 @@
+﻿slug,zh_name,en_name,region,score_10,uncertainty_10,attractive_prob,dist_5bin,rel_img
+vivien_leigh,费雯·丽,Vivien Leigh,外国,8.45,1.66,0.9978,"[0.0011, 0.0072, 0.0827, 0.4442, 0.4649]",assets/celebrities/vivien_leigh.jpg
+taylor_swift,泰勒·斯威夫特,Taylor Swift,外国,8.22,1.78,0.9971,"[0.0015, 0.0095, 0.1254, 0.4592, 0.4044]",assets/celebrities/taylor_swift.jpg
+gulnazar,古力娜扎,Gulnazar,中国,8.2,1.72,0.9858,"[0.0008, 0.0074, 0.0954, 0.4333, 0.463]",assets/celebrities/gulnazar.jpg
+audrey_hepburn,奥黛丽·赫本,Audrey Hepburn,外国,8.17,1.71,0.9976,"[0.001, 0.0084, 0.1199, 0.4844, 0.3863]",assets/celebrities/audrey_hepburn.jpg
+liu_yifei,刘亦菲,Liu Yifei,中国,7.93,1.75,0.9975,"[0.0013, 0.0085, 0.1547, 0.516, 0.3194]",assets/celebrities/liu_yifei.jpg
+yang_yang,杨洋,Yang Yang,中国,7.93,1.75,0.9837,"[0.002, 0.0085, 0.1286, 0.5022, 0.3587]",assets/celebrities/yang_yang.jpg
+emma_watson,艾玛·沃特森,Emma Watson,外国,7.59,1.84,0.9981,"[0.0015, 0.0138, 0.2165, 0.4863, 0.282]",assets/celebrities/emma_watson.jpg
+hu_ge,胡歌,Hu Ge,中国,7.52,1.79,0.9907,"[0.0022, 0.0125, 0.2054, 0.5342, 0.2456]",assets/celebrities/hu_ge.jpg
+gao_yuanyuan,高圆圆,Gao Yuanyuan,中国,6.9,1.98,0.9791,"[0.0037, 0.0343, 0.2951, 0.4669, 0.2]",assets/celebrities/gao_yuanyuan.jpg
+henry_cavill,亨利·卡维尔,Henry Cavill,外国,6.56,1.95,0.941,"[0.0068, 0.0384, 0.399, 0.4206, 0.1352]",assets/celebrities/henry_cavill.jpg
+louis_koo,古天乐,Louis Koo,中国,6.07,1.9,0.5744,"[0.013, 0.05, 0.4796, 0.3684, 0.089]",assets/celebrities/louis_koo.jpg
+brad_pitt,布拉德·皮特,Brad Pitt,外国,6.04,1.97,0.9145,"[0.0166, 0.0691, 0.4647, 0.3651, 0.0846]",assets/celebrities/brad_pitt.jpg
+andy_lau,刘德华,Andy Lau,中国,5.6,1.93,0.6412,"[0.0237, 0.0822, 0.5496, 0.2883, 0.0563]",assets/celebrities/andy_lau.jpg
+elon_musk,埃隆·马斯克,Elon Musk,外国,4.5,1.95,0.0217,"[0.0843, 0.2361, 0.5789, 0.0914, 0.0094]",assets/celebrities/elon_musk.jpg
+jackie_chan,成龙,Jackie Chan,中国,4.12,1.99,0.0084,"[0.1282, 0.2856, 0.5328, 0.0488, 0.0047]",assets/celebrities/jackie_chan.jpg
+steve_buscemi,史蒂夫·布西密,Steve Buscemi,外国,3.78,2.05,0.0124,"[0.1683, 0.3093, 0.48, 0.0391, 0.0033]",assets/celebrities/steve_buscemi.jpg
+huang_bo,黄渤,Huang Bo,中国,3.59,2.32,0.0054,"[0.289, 0.3201, 0.3319, 0.0496, 0.0094]",assets/celebrities/huang_bo.jpg
+danny_devito,丹尼·德维托,Danny DeVito,外国,3.23,2.04,0.0025,"[0.2293, 0.3639, 0.386, 0.0192, 0.0016]",assets/celebrities/danny_devito.jpg
+wang_baoqiang,王宝强,Wang Baoqiang,中国,2.56,1.95,0.0029,"[0.3169, 0.4162, 0.2585, 0.0074, 0.001]",assets/celebrities/wang_baoqiang.jpg
+danny_trejo,丹尼·特乔,Danny Trejo,外国,1.95,1.86,0.0017,"[0.4911, 0.3371, 0.1614, 0.0093, 0.001]",assets/celebrities/danny_trejo.jpg
