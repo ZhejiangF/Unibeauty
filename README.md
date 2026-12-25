@@ -126,6 +126,48 @@
 
 ---
 
+## 🆕 Unibeauty v2 架构升级（人脸基础模型 · 5点对齐 384 · 干扰解耦 · 33-bin · 交叉注意力蒸馏）
+
+在 v1 异构双骨干基线之上，v2 版本完成了 5 项核心架构升级，并提供了 **高精度 Teacher (`236.23 MB FP16`)** 与 **超轻量蒸馏 Student (`19.18 MB FP16`)** 双模型形态：
+
+1. **人脸专属预训练基础模型 (`FaRL-Base`)**：将通用视觉主干升级为在 2,000 万图文人脸对上预训练的 `FaRL-Base-Patch16-LAIONFace20M`，位置编码双三次插值适配 `384×384` 高清输入。
+2. **5 关键点旋转仿射对齐 + `384×384` 高清分辨率**：使用 `MTCNN` 5 关键点相似变换摆正人脸（10,688 张图像对齐成功率 `99.9%`），并注入 8 维几何比例特征 Token。
+3. **拍摄干扰正交解耦分支**：显式建模 `[光照质量, 姿态偏移, 遮挡代理, 年龄代理]` 4 维干扰表征，通过批内交叉协方差正交约束（`z_nuisance ⊥ z_face`）同步输出 **当前照片综合分 `score_10`** 与 **剥离抓拍干扰后的骨相基准分 `bone_score_10`**。
+4. **特征层双向交叉注意力融合 + 知识蒸馏**：升级后期分数平均为 `FaRL` 人脸语义 Tokens ↔ `ConvNeXt-Tiny-384` 局部肤质 Tokens 的**双向多头交叉注意力交互**，并向轻量高速 `MobileNetV4-Conv-Medium-384` Student 执行四重蒸馏（特征余弦/MSE + 33-bin 分布 + 综合分 + 骨相分）。
+5. **33-bin 连续高斯核分布学习 + 1D EMD 损失**：从 5-bin 升级为 `0.0 ~ 10.0` 步长 `0.3125` 分的 33-bin 连续高斯核概率分布，联合 1D Wasserstein-2 CDF（EMD）与 KL 散度损失优化有序审美分布。
+
+### v1 vs v2 Teacher vs v2 Student 独立测试集对比（`N=1,932`, `2× TTA`）
+
+| 评估指标 | v1 Ensemble (`ConvNeXt+Swin`) | **v2 Teacher (`FaRL+ConvNeXt-384` 交叉注意力)** | v2 Student (`MobileNetV4-384` 蒸馏) |
+| :--- | ---: | ---: | ---: |
+| **SCUT-FBP5500 `PC` / `MAE`** | 0.9281 / 0.1937 | **0.9408 / 0.1733** (`+0.0127`) | 0.9076 / 0.2168 |
+| **MEBeauty 2022 `PC` / `MAE`** | 0.7760 / 0.6870 | **0.7775 / 0.6612** (`+0.0015`) | 0.7006 / 0.7852 |
+| **SCUT-FBP-500 `PC` / `MAE`** | 0.9133 / 0.1986 | **0.9389 / 0.1685** (`+0.0256`) | 0.8813 / 0.2214 |
+| **CFD 3.0 `PC` / `MAE`** | 0.6772 / 0.4475 | **0.7128 / 0.4048** (`+0.0356`) | 0.3319 / 0.5538 |
+| **连续基准平均 `Mean PC`** | 0.8236 | **0.8425 (`+0.0189`)** | 0.7054 |
+| **CelebA 二分类 `ROC-AUC`** | 0.9015 | 0.8840 | **0.9083** |
+| **GPU 推理延迟 (`2× TTA`)** | — | 31.14 ms/img | **10.02 ms/img (`3.1×` 更快)** |
+| **FP16 权重体积** | ~190 MiB (双文件) | 236.23 MB (超出 GitHub 单文件 100 MB 限制) | **19.18 MB (仓库内置)** |
+
+> **实测结论与选型建议**：`v2 Teacher` 在全部 4 个连续颜值基准上全面刷新最佳记录（平均 `PC` 提升 `+0.0189`，`SCUT-FBP5500` 达 `0.9408`，`CFD 3.0` 提升 `+0.0356`）；`v2 Student` 仅 `19.18 MB`、速度提升 `3.1×` 且 `CelebA AUC=0.9083`，但受轻量骨干容量与 14 轮蒸馏限制，小样本域 `CFD 3.0` 与连续 `Mean PC` 仍有明显差距，建议**高精度场景优先使用 `v2 Teacher`（本地离线推理或后续挂载至 GitHub Releases），边缘高速初筛使用内置 `v2 Student` 或 v1 集成权重**。
+
+<p align="center">
+  <img src="assets/v2_benchmarks_comparison.png" width="100%" alt="Unibeauty v2 与 v1 评测对比、33-bin 分布及干扰解耦分析"/>
+</p>
+
+```bash
+# Unibeauty v2 推理（支持 student 内置极速模式 / teacher 高精度模式）
+python inference_v2.py \
+    --input ./assets/celebrities \
+    --ckpt-dir ./checkpoints \
+    --mode student \
+    --output ./beauty_scores_v2.csv
+```
+
+> *注：`unibeauty_v2_teacher_fp16.pt`（236.23 MB）因超过 GitHub 单文件 100 MB 上限未直接提交至 Git 分支，可通过 `build_v2_dataset.py` + `train_unibeauty_v2.py` 在 Colab T4 复现，或后续通过 GitHub Releases / Hugging Face Hub 单独分发。*
+
+---
+
 ## 🚀 快速开始（开箱即用，内置双骨干权重）
 
 本仓库已在 `checkpoints/` 目录内置了训练完成的双骨干紧凑权重（单文件约 95 MiB，克隆后无需额外下载即可直接推理）：

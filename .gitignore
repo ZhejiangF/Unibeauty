@@ -8,4 +8,8 @@ venv/
 Thumbs.db
 _celeb_candidates/
 _tmp_chunks/
+_tmp_chunks_v2/
 *.log
+checkpoints/unibeauty_v2_teacher_fp16.pt
+checkpoints/unibeauty_v2_teacher_best.pt
+checkpoints/unibeauty_v2_student_best.pt
