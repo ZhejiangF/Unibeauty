@@ -21,6 +21,7 @@ import torch
 from PIL import Image
 from torchvision import transforms
 
+from retouch_detector import analyze_retouch_and_studio, build_retouch_explanation
 from unibeauty_v2_model import UniBeautyV2Student, UniBeautyV2Teacher
 
 CLIP_MEAN, CLIP_STD = [0.48145466, 0.4578275, 0.40821073], [0.26862954, 0.26130258, 0.27577711]
@@ -143,9 +144,6 @@ def run_inference(args):
         ).to(device)
         sd_f32 = {k: (v.float() if v.dtype == torch.float16 else v) for k, v in ckpt["state_dict"].items()}
         model.load_state_dict(sd_f32)
-        if geom_dim == 48:
-            from face_geometry import DenseFaceGeometryExtractor
-            geom_extractor = DenseFaceGeometryExtractor(os.path.join(ckpt_dir, "face_landmarker.task"))
     else:
         ckpt_p = os.path.join(ckpt_dir, "unibeauty_v2_student_fp16.pt")
         ckpt = torch.load(ckpt_p, map_location=device, weights_only=False)
@@ -153,6 +151,15 @@ def run_inference(args):
         sd_f32 = {k: (v.float() if v.dtype == torch.float16 else v) for k, v in ckpt["state_dict"].items()}
         model.load_state_dict(sd_f32)
     model.eval()
+
+    # 若存在 face_landmarker.task，则同步启用 48 维 3D 几何锚定（v2.5）与精修/棚拍取证检测
+    task_p = os.path.join(ckpt_dir, "face_landmarker.task")
+    if os.path.exists(task_p):
+        try:
+            from face_geometry import DenseFaceGeometryExtractor
+            geom_extractor = DenseFaceGeometryExtractor(task_p)
+        except Exception:
+            geom_extractor = None
 
     if os.path.isdir(args.input):
         exts = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
@@ -182,10 +189,14 @@ def run_inference(args):
 
         t = to_t(aligned)
         xi = norm_inet(t).unsqueeze(0).to(device)
+        aligned_arr = np.array(aligned)
+        lms_norm = None
         if geom_extractor is not None:
-            geom_in = geom_extractor.extract_48d(np.array(aligned), geom_vec)
+            geom_48, lms_norm = geom_extractor.extract_48d_with_landmarks(aligned_arr, geom_vec)
+            geom_in = geom_48 if geom_dim == 48 else geom_vec
         else:
             geom_in = geom_vec
+        retouch_info = analyze_retouch_and_studio(aligned_arr, lms_norm)
         g = torch.tensor(geom_in, dtype=torch.float32, device=device).unsqueeze(0)
         d0 = torch.zeros(1, dtype=torch.long, device=device)
 
@@ -201,6 +212,7 @@ def run_inference(args):
         bone10 = round(float(0.5 * (o1["bone_score"].item() + o2["bone_score"].item()) * 10.0), 2)
         unc10 = round(float(0.5 * (o1["pred_uncertainty"].item() + o2["pred_uncertainty"].item()) * 10.0), 2)
         nuis = (0.5 * (o1["nuis_pred"][0] + o2["nuis_pred"][0])).cpu().numpy()
+        retouch_note = build_retouch_explanation(retouch_info, sc10)
 
         row_item = {
             "image_path": p,
@@ -213,6 +225,10 @@ def run_inference(args):
             "occlusion_proxy": round(float(nuis[2]), 3),
             "age_proxy": round(float(nuis[3]), 3),
             "aligned_5pt": diag["aligned_5pt"],
+            "retouch_level": retouch_info["retouch_level"],
+            "retouch_score": retouch_info["retouch_score"],
+            "retouch_reasons": "、".join(retouch_info["reasons"]),
+            "retouch_note": retouch_note,
         }
         if len(nuis) >= 5:
             row_item["sharpness_proxy"] = round(float(nuis[4]), 3)

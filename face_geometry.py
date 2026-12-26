@@ -253,14 +253,15 @@ class DenseFaceGeometryExtractor:
             self.landmarker = vision.FaceLandmarker.create_from_options(opts)
             self._mp = mp
 
-    def extract_48d(self, aligned_rgb: np.ndarray, geom_8d: np.ndarray) -> np.ndarray:
-        """输入 384x384 RGB uint8 对齐图与 8 维基础几何特征，输出 48 维结构向量。"""
+    def extract_48d_with_landmarks(self, aligned_rgb: np.ndarray, geom_8d: np.ndarray):
+        """输入 384x384 RGB uint8 对齐图与 8 维基础几何特征，同时返回 (48 维结构向量, 478x3 归一化关键点或 None)。"""
         g8 = np.asarray(geom_8d, dtype=np.float32).reshape(-1)
         if g8.size != 8:
             g8 = np.array([0.35, 0.0, 0.0, 0.25, 0.25, 0.85, 1.0, 0.0], dtype=np.float32)
 
         g40 = np.full(40, 0.5, dtype=np.float32)
         g40[-1] = 0.0  # has_dense_mesh = 0.0
+        pts = None
 
         if self.landmarker is not None:
             try:
@@ -269,13 +270,19 @@ class DenseFaceGeometryExtractor:
                 res = self.landmarker.detect(mp_img)
                 if res.face_landmarks and len(res.face_landmarks) > 0:
                     lms = res.face_landmarks[0]
-                    pts = np.array([[p.x, p.y, p.z] for p in lms], dtype=np.float32)
-                    if pts.shape[0] >= 468:
+                    pts_cand = np.array([[p.x, p.y, p.z] for p in lms], dtype=np.float32)
+                    if pts_cand.shape[0] >= 468:
+                        pts = pts_cand
                         g40 = extract_40d_from_landmarks(pts)
             except Exception:
                 pass
 
-        return np.concatenate([g8, g40], axis=0).astype(np.float32)
+        return np.concatenate([g8, g40], axis=0).astype(np.float32), pts
+
+    def extract_48d(self, aligned_rgb: np.ndarray, geom_8d: np.ndarray) -> np.ndarray:
+        """输入 384x384 RGB uint8 对齐图与 8 维基础几何特征，输出 48 维结构向量。"""
+        g48, _ = self.extract_48d_with_landmarks(aligned_rgb, geom_8d)
+        return g48
 
     def close(self):
         if self.landmarker is not None:
