@@ -3,206 +3,234 @@
   "score_scale": "0.0 - 10.0 (41-bin LDL)",
   "device_name": "Tesla T4",
   "Phase1_epochs": 5,
-  "Phase2_epochs": 6,
+  "Phase2_epochs": 7,
   "multi_perspective_scut_test_550": {
     "1_pure_bone_geometry_view": {
       "overall": {
         "count": 549,
-        "pearson_r": 0.829,
-        "spearman_rho": 0.8039,
-        "mae_10": 0.7364,
-        "rmse_10": 0.9793,
-        "pred_mean_10": 5.022,
-        "pred_p95_10": 7.929,
-        "pred_max_10": 8.347
+        "pearson_r": 0.8324,
+        "spearman_rho": 0.8041,
+        "mae_10": 0.7319,
+        "rmse_10": 0.9689,
+        "pred_mean_10": 4.809,
+        "pred_p95_10": 7.533,
+        "pred_max_10": 7.967
       },
       "female_only": {
         "count": 274,
-        "pearson_r": 0.8285,
-        "spearman_rho": 0.8293,
-        "mae_10": 0.7819,
-        "rmse_10": 1.0369,
-        "pred_mean_10": 5.439,
-        "pred_p95_10": 7.928,
-        "pred_max_10": 8.347
+        "pearson_r": 0.8263,
+        "spearman_rho": 0.8249,
+        "mae_10": 0.7647,
+        "rmse_10": 1.0042,
+        "pred_mean_10": 5.2,
+        "pred_p95_10": 7.597,
+        "pred_max_10": 7.967
       },
       "male_only": {
         "count": 275,
-        "pearson_r": 0.8358,
-        "spearman_rho": 0.7726,
-        "mae_10": 0.691,
-        "rmse_10": 0.9182,
-        "pred_mean_10": 4.607,
-        "pred_p95_10": 7.917,
-        "pred_max_10": 8.344
+        "pearson_r": 0.8477,
+        "spearman_rho": 0.7764,
+        "mae_10": 0.6991,
+        "rmse_10": 0.9324,
+        "pred_mean_10": 4.421,
+        "pred_p95_10": 7.427,
+        "pred_max_10": 7.915
       },
       "anti_retouch_stress": {
-        "mean_signed_shift_10": 0.1326,
-        "female_signed_shift_10": 0.1495,
-        "mean_abs_shift_10": 0.2519,
-        "non_inflation_rate_pct": 62.3,
-        "retouch_prob_clean_mean": 0.339,
-        "retouch_prob_retouched_mean": 0.451
+        "mean_signed_shift_10": 0.1918,
+        "female_signed_shift_10": 0.2708,
+        "mean_abs_shift_10": 0.2447,
+        "non_inflation_rate_pct": 54.1,
+        "retouch_prob_clean_mean": 0.216,
+        "retouch_prob_retouched_mean": 0.41
       },
       "side_pose_28deg_stress": {
-        "mean_abs_drift_10": 0.5908,
-        "bounded_within_0p50_pct": 46.08,
-        "severe_drop_over_1p0_pct": 14.03
+        "mean_abs_drift_10": 0.3536,
+        "bounded_within_0p50_pct": 78.87,
+        "severe_drop_over_1p0_pct": 2.0
       },
       "partial_occlusion_stress": {
-        "mean_abs_drift_10": 0.212,
-        "bounded_within_0p55_pct": 92.71,
-        "severe_drop_over_1p0_pct": 1.09
+        "mean_abs_drift_10": 0.1993,
+        "bounded_within_0p55_pct": 93.26,
+        "severe_drop_over_1p0_pct": 1.28
+      },
+      "flash_oil_cheek_hair_stress": {
+        "mean_signed_shift_10": 0.1492,
+        "female_signed_shift_10": 0.1637,
+        "mean_abs_drift_10": 0.2011,
+        "invariance_within_0p35_pct": 84.15,
+        "unfair_drop_over_0p50_pct": 0.36
       }
     },
     "2_naive_appearance_baseline_ep6": {
       "overall": {
         "count": 549,
-        "pearson_r": 0.9304,
-        "spearman_rho": 0.9225,
-        "mae_10": 0.5042,
-        "rmse_10": 0.6563,
-        "pred_mean_10": 4.886,
-        "pred_p95_10": 7.864,
-        "pred_max_10": 8.562
+        "pearson_r": 0.9239,
+        "spearman_rho": 0.9203,
+        "mae_10": 0.5309,
+        "rmse_10": 0.7141,
+        "pred_mean_10": 5.213,
+        "pred_p95_10": 7.974,
+        "pred_max_10": 8.459
       },
       "female_only": {
         "count": 274,
-        "pearson_r": 0.9292,
-        "spearman_rho": 0.9312,
-        "mae_10": 0.5178,
-        "rmse_10": 0.6816,
-        "pred_mean_10": 5.182,
-        "pred_p95_10": 7.859,
-        "pred_max_10": 8.457
+        "pearson_r": 0.9206,
+        "spearman_rho": 0.9258,
+        "mae_10": 0.5732,
+        "rmse_10": 0.7645,
+        "pred_mean_10": 5.476,
+        "pred_p95_10": 7.962,
+        "pred_max_10": 8.459
       },
       "male_only": {
         "count": 275,
-        "pearson_r": 0.9313,
-        "spearman_rho": 0.9028,
-        "mae_10": 0.4906,
-        "rmse_10": 0.6301,
-        "pred_mean_10": 4.591,
-        "pred_p95_10": 7.833,
-        "pred_max_10": 8.562
+        "pearson_r": 0.9259,
+        "spearman_rho": 0.9047,
+        "mae_10": 0.4886,
+        "rmse_10": 0.6601,
+        "pred_mean_10": 4.95,
+        "pred_p95_10": 8.041,
+        "pred_max_10": 8.458
       },
       "anti_retouch_stress": {
-        "mean_signed_shift_10": 0.4926,
-        "female_signed_shift_10": 0.5812,
-        "mean_abs_shift_10": 0.5309,
-        "non_inflation_rate_pct": 19.67,
-        "retouch_prob_clean_mean": 0.002,
+        "mean_signed_shift_10": 0.2404,
+        "female_signed_shift_10": 0.2513,
+        "mean_abs_shift_10": 0.3885,
+        "non_inflation_rate_pct": 42.26,
+        "retouch_prob_clean_mean": 0.001,
         "retouch_prob_retouched_mean": 0.002
       },
       "side_pose_28deg_stress": {
-        "mean_abs_drift_10": 0.2866,
-        "bounded_within_0p50_pct": 83.79,
-        "severe_drop_over_1p0_pct": 1.64
+        "mean_abs_drift_10": 0.3018,
+        "bounded_within_0p50_pct": 81.6,
+        "severe_drop_over_1p0_pct": 2.0
       },
       "partial_occlusion_stress": {
-        "mean_abs_drift_10": 0.2906,
-        "bounded_within_0p55_pct": 85.61,
+        "mean_abs_drift_10": 0.2812,
+        "bounded_within_0p55_pct": 86.89,
         "severe_drop_over_1p0_pct": 1.46
+      },
+      "flash_oil_cheek_hair_stress": {
+        "mean_signed_shift_10": -0.1328,
+        "female_signed_shift_10": -0.1471,
+        "mean_abs_drift_10": 0.3195,
+        "invariance_within_0p35_pct": 63.57,
+        "unfair_drop_over_0p50_pct": 15.12
       }
     },
     "3_debiased_student_single_view": {
       "overall": {
         "count": 549,
-        "pearson_r": 0.9315,
-        "spearman_rho": 0.9223,
-        "mae_10": 0.4696,
-        "rmse_10": 0.6295,
-        "pred_mean_10": 4.928,
-        "pred_p95_10": 7.921,
-        "pred_max_10": 8.637
+        "pearson_r": 0.9281,
+        "spearman_rho": 0.9208,
+        "mae_10": 0.4938,
+        "rmse_10": 0.6475,
+        "pred_mean_10": 4.902,
+        "pred_p95_10": 7.708,
+        "pred_max_10": 8.514
       },
       "female_only": {
         "count": 274,
-        "pearson_r": 0.9278,
-        "spearman_rho": 0.9262,
-        "mae_10": 0.5067,
-        "rmse_10": 0.6685,
-        "pred_mean_10": 5.155,
-        "pred_p95_10": 7.933,
-        "pred_max_10": 8.637
+        "pearson_r": 0.9238,
+        "spearman_rho": 0.9239,
+        "mae_10": 0.528,
+        "rmse_10": 0.686,
+        "pred_mean_10": 5.148,
+        "pred_p95_10": 7.668,
+        "pred_max_10": 8.514
       },
       "male_only": {
         "count": 275,
-        "pearson_r": 0.9337,
-        "spearman_rho": 0.9065,
-        "mae_10": 0.4326,
-        "rmse_10": 0.5881,
-        "pred_mean_10": 4.702,
-        "pred_p95_10": 7.887,
-        "pred_max_10": 8.497
+        "pearson_r": 0.9311,
+        "spearman_rho": 0.9091,
+        "mae_10": 0.4598,
+        "rmse_10": 0.6067,
+        "pred_mean_10": 4.657,
+        "pred_p95_10": 7.745,
+        "pred_max_10": 8.316
       },
       "anti_retouch_stress": {
-        "mean_signed_shift_10": -0.0892,
-        "female_signed_shift_10": -0.0958,
-        "mean_abs_shift_10": 0.2401,
-        "non_inflation_rate_pct": 83.06,
-        "retouch_prob_clean_mean": 0.327,
-        "retouch_prob_retouched_mean": 0.494
+        "mean_signed_shift_10": -0.0695,
+        "female_signed_shift_10": -0.087,
+        "mean_abs_shift_10": 0.2339,
+        "non_inflation_rate_pct": 80.15,
+        "retouch_prob_clean_mean": 0.252,
+        "retouch_prob_retouched_mean": 0.489
       },
       "side_pose_28deg_stress": {
-        "mean_abs_drift_10": 0.1983,
-        "bounded_within_0p50_pct": 94.35,
-        "severe_drop_over_1p0_pct": 0.73
+        "mean_abs_drift_10": 0.2083,
+        "bounded_within_0p50_pct": 92.35,
+        "severe_drop_over_1p0_pct": 0.55
       },
       "partial_occlusion_stress": {
-        "mean_abs_drift_10": 0.1837,
-        "bounded_within_0p55_pct": 95.99,
+        "mean_abs_drift_10": 0.1964,
+        "bounded_within_0p55_pct": 95.08,
         "severe_drop_over_1p0_pct": 0.36
+      },
+      "flash_oil_cheek_hair_stress": {
+        "mean_signed_shift_10": 0.0582,
+        "female_signed_shift_10": 0.0486,
+        "mean_abs_drift_10": 0.1467,
+        "invariance_within_0p35_pct": 93.62,
+        "unfair_drop_over_0p50_pct": 0.36
       }
     },
     "4_unibeauty_v3_ema_teacher_tta": {
       "overall": {
         "count": 549,
-        "pearson_r": 0.9341,
-        "spearman_rho": 0.9257,
-        "mae_10": 0.4775,
-        "rmse_10": 0.629,
-        "pred_mean_10": 5.113,
-        "pred_p95_10": 7.823,
-        "pred_max_10": 8.325
+        "pearson_r": 0.9304,
+        "spearman_rho": 0.9225,
+        "mae_10": 0.4832,
+        "rmse_10": 0.6379,
+        "pred_mean_10": 5.088,
+        "pred_p95_10": 7.897,
+        "pred_max_10": 8.361
       },
       "female_only": {
         "count": 274,
-        "pearson_r": 0.9313,
-        "spearman_rho": 0.9305,
-        "mae_10": 0.512,
-        "rmse_10": 0.6676,
-        "pred_mean_10": 5.337,
-        "pred_p95_10": 7.849,
-        "pred_max_10": 8.325
+        "pearson_r": 0.9258,
+        "spearman_rho": 0.9254,
+        "mae_10": 0.5301,
+        "rmse_10": 0.6871,
+        "pred_mean_10": 5.325,
+        "pred_p95_10": 7.892,
+        "pred_max_10": 8.361
       },
       "male_only": {
         "count": 275,
-        "pearson_r": 0.9355,
+        "pearson_r": 0.9342,
         "spearman_rho": 0.9088,
-        "mae_10": 0.4432,
-        "rmse_10": 0.5881,
-        "pred_mean_10": 4.89,
-        "pred_p95_10": 7.75,
-        "pred_max_10": 8.306
+        "mae_10": 0.4364,
+        "rmse_10": 0.5849,
+        "pred_mean_10": 4.851,
+        "pred_p95_10": 7.871,
+        "pred_max_10": 8.343
       },
       "anti_retouch_stress": {
-        "mean_signed_shift_10": -0.1158,
-        "female_signed_shift_10": -0.1217,
-        "mean_abs_shift_10": 0.2289,
-        "non_inflation_rate_pct": 87.07,
-        "retouch_prob_clean_mean": 0.339,
-        "retouch_prob_retouched_mean": 0.451
+        "mean_signed_shift_10": -0.1193,
+        "female_signed_shift_10": -0.1398,
+        "mean_abs_shift_10": 0.2293,
+        "non_inflation_rate_pct": 86.34,
+        "retouch_prob_clean_mean": 0.216,
+        "retouch_prob_retouched_mean": 0.41
       },
       "side_pose_28deg_stress": {
-        "mean_abs_drift_10": 0.1808,
-        "bounded_within_0p50_pct": 95.26,
-        "severe_drop_over_1p0_pct": 0.0
+        "mean_abs_drift_10": 0.1782,
+        "bounded_within_0p50_pct": 95.81,
+        "severe_drop_over_1p0_pct": 0.18
       },
       "partial_occlusion_stress": {
-        "mean_abs_drift_10": 0.164,
-        "bounded_within_0p55_pct": 98.0,
-        "severe_drop_over_1p0_pct": 0.0
+        "mean_abs_drift_10": 0.1768,
+        "bounded_within_0p55_pct": 95.81,
+        "severe_drop_over_1p0_pct": 0.36
+      },
+      "flash_oil_cheek_hair_stress": {
+        "mean_signed_shift_10": 0.0446,
+        "female_signed_shift_10": 0.0385,
+        "mean_abs_drift_10": 0.1358,
+        "invariance_within_0p35_pct": 94.72,
+        "unfair_drop_over_0p50_pct": 0.36
       }
     }
   },
@@ -210,71 +238,83 @@
     "naive_baseline_ep6": {
       "celeba_wild_600": {
         "count": 600,
-        "mean_score_10": 5.588,
-        "female_heavy_makeup_mean_10": 6.565,
-        "female_heavy_makeup_bone_10": 7.189,
-        "female_no_makeup_mean_10": 5.577,
-        "natural_occluded_glasses_bangs_mean_10": 5.741,
-        "natural_unoccluded_mean_10": 5.558,
-        "retouch_non_inflation_rate_pct": 49.0,
-        "retouch_signed_shift_10": 0.2331,
-        "pose_occ_mean_abs_drift_10": 0.5246,
-        "pose_occ_bounded_0p55_pct": 67.67
+        "mean_score_10": 6.053,
+        "female_heavy_makeup_mean_10": 6.649,
+        "female_heavy_makeup_bone_10": 7.234,
+        "female_no_makeup_mean_10": 5.912,
+        "natural_occluded_glasses_bangs_mean_10": 6.265,
+        "natural_unoccluded_mean_10": 6.012,
+        "retouch_non_inflation_rate_pct": 73.5,
+        "retouch_signed_shift_10": -0.0831,
+        "pose_occ_mean_abs_drift_10": 0.4583,
+        "pose_occ_bounded_0p55_pct": 73.67,
+        "flash_oil_hair_signed_shift_10": -0.2584,
+        "flash_oil_hair_mean_abs_drift_10": 0.4108,
+        "flash_oil_hair_invariance_0p35_pct": 60.67
       },
       "fairface_multiethnic_560": {
         "count": 560,
-        "mean_score_10": 3.928,
-        "std_score_10": 1.677,
-        "mirror_flip_self_consistency_mae_10": 0.2779,
-        "retouch_non_inflation_rate_pct": 35.89,
-        "retouch_signed_shift_10": 0.4107,
-        "pose_occ_mean_abs_drift_10": 0.6421,
-        "pose_occ_bounded_0p55_pct": 56.61,
+        "mean_score_10": 4.553,
+        "std_score_10": 1.507,
+        "mirror_flip_self_consistency_mae_10": 0.2425,
+        "retouch_non_inflation_rate_pct": 44.46,
+        "retouch_signed_shift_10": 0.2525,
+        "pose_occ_mean_abs_drift_10": 0.5885,
+        "pose_occ_bounded_0p55_pct": 61.61,
+        "flash_oil_hair_signed_shift_10": -0.4151,
+        "flash_oil_hair_mean_abs_drift_10": 0.622,
+        "flash_oil_hair_invariance_0p35_pct": 39.29,
         "across_ethnic_group_means_10": {
-          "race_0": 3.389,
-          "race_1": 4.28,
-          "race_2": 3.301,
-          "race_3": 4.375,
-          "race_4": 4.918,
-          "race_5": 4.067,
-          "race_6": 3.168
+          "race_0": 4.188,
+          "race_1": 4.747,
+          "race_2": 3.887,
+          "race_3": 4.858,
+          "race_4": 5.502,
+          "race_5": 4.681,
+          "race_6": 4.122
         },
-        "cross_ethnic_max_gap_10": 1.75
+        "cross_ethnic_max_gap_10": 1.615
       }
     },
     "unibeauty_v3_ema_teacher": {
       "celeba_wild_600": {
         "count": 600,
-        "mean_score_10": 5.418,
-        "female_heavy_makeup_mean_10": 6.164,
-        "female_heavy_makeup_bone_10": 7.141,
-        "female_no_makeup_mean_10": 5.408,
-        "natural_occluded_glasses_bangs_mean_10": 5.606,
-        "natural_unoccluded_mean_10": 5.381,
-        "retouch_non_inflation_rate_pct": 96.17,
-        "retouch_signed_shift_10": -0.3454,
-        "pose_occ_mean_abs_drift_10": 0.3058,
-        "pose_occ_bounded_0p55_pct": 86.5
+        "mean_score_10": 6.027,
+        "female_heavy_makeup_mean_10": 6.49,
+        "female_heavy_makeup_bone_10": 6.933,
+        "female_no_makeup_mean_10": 5.949,
+        "natural_occluded_glasses_bangs_mean_10": 6.177,
+        "natural_unoccluded_mean_10": 5.997,
+        "retouch_non_inflation_rate_pct": 98.0,
+        "retouch_signed_shift_10": -0.3788,
+        "pose_occ_mean_abs_drift_10": 0.293,
+        "pose_occ_bounded_0p55_pct": 86.67,
+        "flash_oil_hair_signed_shift_10": 0.1094,
+        "flash_oil_hair_mean_abs_drift_10": 0.178,
+        "flash_oil_hair_invariance_0p35_pct": 87.33
       },
       "fairface_multiethnic_560": {
         "count": 560,
-        "mean_score_10": 2.403,
-        "std_score_10": 1.432,
-        "mirror_flip_self_consistency_mae_10": 0.1523,
-        "retouch_non_inflation_rate_pct": 94.11,
-        "retouch_signed_shift_10": -0.2753,
-        "pose_occ_mean_abs_drift_10": 0.4066,
-        "pose_occ_bounded_0p55_pct": 76.07,
+        "mean_score_10": 3.705,
+        "std_score_10": 1.464,
+        "mirror_flip_self_consistency_mae_10": 0.1459,
+        "retouch_non_inflation_rate_pct": 93.75,
+        "retouch_signed_shift_10": -0.382,
+        "pose_occ_mean_abs_drift_10": 0.4356,
+        "pose_occ_bounded_0p55_pct": 70.36,
+        "flash_oil_hair_signed_shift_10": 0.2197,
+        "flash_oil_hair_mean_abs_drift_10": 0.3165,
+        "flash_oil_hair_invariance_0p35_pct": 65.36,
         "across_ethnic_group_means_10": {
-          "race_0": 2.084,
-          "race_1": 2.648,
-          "race_2": 1.679,
-          "race_3": 2.756,
-          "race_4": 3.174,
-          "race_5": 2.528,
-          "race_6": 1.974
+          "race_0": 3.184,
+          "race_1": 4.037,
+          "race_2": 3.147,
+          "race_3": 4.025,
+          "race_4": 4.578,
+          "race_5": 3.853,
+          "race_6": 3.171
         },
-        "cross_ethnic_max_gap_10": 1.495
+        "cross_ethnic_max_gap_10": 1.431
       }
     }
   },
@@ -282,605 +322,744 @@
     {
       "epoch": 1,
       "phase": 1,
-      "train_loss": 3.5412,
+      "train_loss": 3.3978,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9003,
-          "spearman_rho": 0.8983,
-          "mae_10": 0.5988,
-          "rmse_10": 0.7755,
-          "pred_mean_10": 5.0,
-          "pred_p95_10": 7.858,
-          "pred_max_10": 8.113
+          "pearson_r": 0.9026,
+          "spearman_rho": 0.9043,
+          "mae_10": 0.6031,
+          "rmse_10": 0.7894,
+          "pred_mean_10": 4.776,
+          "pred_p95_10": 7.901,
+          "pred_max_10": 8.216
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.8972,
-          "spearman_rho": 0.9107,
-          "mae_10": 0.6397,
-          "rmse_10": 0.8388,
-          "pred_mean_10": 5.392,
-          "pred_p95_10": 7.881,
-          "pred_max_10": 8.097
+          "pearson_r": 0.8995,
+          "spearman_rho": 0.9154,
+          "mae_10": 0.6291,
+          "rmse_10": 0.8252,
+          "pred_mean_10": 5.102,
+          "pred_p95_10": 7.924,
+          "pred_max_10": 8.164
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.908,
-          "spearman_rho": 0.8823,
-          "mae_10": 0.5581,
-          "rmse_10": 0.7068,
-          "pred_mean_10": 4.61,
-          "pred_p95_10": 7.732,
-          "pred_max_10": 8.113
+          "pearson_r": 0.9076,
+          "spearman_rho": 0.8813,
+          "mae_10": 0.5773,
+          "rmse_10": 0.7519,
+          "pred_mean_10": 4.452,
+          "pred_p95_10": 7.76,
+          "pred_max_10": 8.216
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": 0.399,
-          "female_signed_shift_10": 0.3452,
-          "mean_abs_shift_10": 0.4867,
-          "non_inflation_rate_pct": 32.42,
-          "retouch_prob_clean_mean": 0.06,
-          "retouch_prob_retouched_mean": 0.092
+          "mean_signed_shift_10": 0.3791,
+          "female_signed_shift_10": 0.3547,
+          "mean_abs_shift_10": 0.4723,
+          "non_inflation_rate_pct": 30.78,
+          "retouch_prob_clean_mean": 0.025,
+          "retouch_prob_retouched_mean": 0.018
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.3015,
-          "bounded_within_0p50_pct": 77.6,
-          "severe_drop_over_1p0_pct": 2.91
+          "mean_abs_drift_10": 0.2762,
+          "bounded_within_0p50_pct": 83.97,
+          "severe_drop_over_1p0_pct": 2.37
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.3002,
-          "bounded_within_0p55_pct": 84.7,
-          "severe_drop_over_1p0_pct": 5.46
+          "mean_abs_drift_10": 0.394,
+          "bounded_within_0p55_pct": 77.41,
+          "severe_drop_over_1p0_pct": 9.11
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": -0.2724,
+          "female_signed_shift_10": -0.2363,
+          "mean_abs_drift_10": 0.3129,
+          "invariance_within_0p35_pct": 67.21,
+          "unfair_drop_over_0p50_pct": 18.03
         }
       }
     },
     {
       "epoch": 2,
       "phase": 1,
-      "train_loss": 2.2784,
+      "train_loss": 2.3281,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9091,
-          "spearman_rho": 0.9097,
-          "mae_10": 0.5882,
-          "rmse_10": 0.7766,
-          "pred_mean_10": 4.978,
-          "pred_p95_10": 8.096,
-          "pred_max_10": 8.356
+          "pearson_r": 0.9055,
+          "spearman_rho": 0.9068,
+          "mae_10": 0.7124,
+          "rmse_10": 0.8887,
+          "pred_mean_10": 4.569,
+          "pred_p95_10": 7.989,
+          "pred_max_10": 8.319
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.9033,
-          "spearman_rho": 0.9151,
-          "mae_10": 0.6686,
-          "rmse_10": 0.8673,
-          "pred_mean_10": 5.354,
-          "pred_p95_10": 8.106,
-          "pred_max_10": 8.241
+          "pearson_r": 0.9085,
+          "spearman_rho": 0.9178,
+          "mae_10": 0.6801,
+          "rmse_10": 0.8572,
+          "pred_mean_10": 4.972,
+          "pred_p95_10": 8.055,
+          "pred_max_10": 8.319
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9199,
-          "spearman_rho": 0.8917,
-          "mae_10": 0.5081,
-          "rmse_10": 0.6741,
-          "pred_mean_10": 4.603,
-          "pred_p95_10": 7.997,
-          "pred_max_10": 8.356
+          "pearson_r": 0.9067,
+          "spearman_rho": 0.8852,
+          "mae_10": 0.7445,
+          "rmse_10": 0.919,
+          "pred_mean_10": 4.167,
+          "pred_p95_10": 7.826,
+          "pred_max_10": 8.304
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": 0.4499,
-          "female_signed_shift_10": 0.4979,
-          "mean_abs_shift_10": 0.4896,
-          "non_inflation_rate_pct": 28.23,
-          "retouch_prob_clean_mean": 0.013,
-          "retouch_prob_retouched_mean": 0.032
+          "mean_signed_shift_10": 0.3171,
+          "female_signed_shift_10": 0.3001,
+          "mean_abs_shift_10": 0.4829,
+          "non_inflation_rate_pct": 32.97,
+          "retouch_prob_clean_mean": 0.012,
+          "retouch_prob_retouched_mean": 0.007
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.2468,
-          "bounded_within_0p50_pct": 85.06,
-          "severe_drop_over_1p0_pct": 2.73
+          "mean_abs_drift_10": 0.2429,
+          "bounded_within_0p50_pct": 87.43,
+          "severe_drop_over_1p0_pct": 2.0
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.4259,
-          "bounded_within_0p55_pct": 77.78,
-          "severe_drop_over_1p0_pct": 11.29
+          "mean_abs_drift_10": 0.287,
+          "bounded_within_0p55_pct": 87.43,
+          "severe_drop_over_1p0_pct": 3.46
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": -0.3312,
+          "female_signed_shift_10": -0.3246,
+          "mean_abs_drift_10": 0.3758,
+          "invariance_within_0p35_pct": 59.2,
+          "unfair_drop_over_0p50_pct": 25.87
         }
       }
     },
     {
       "epoch": 3,
       "phase": 1,
-      "train_loss": 1.8455,
+      "train_loss": 1.8942,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9174,
-          "spearman_rho": 0.9136,
-          "mae_10": 0.5432,
-          "rmse_10": 0.7218,
-          "pred_mean_10": 5.175,
-          "pred_p95_10": 8.003,
-          "pred_max_10": 8.546
+          "pearson_r": 0.9197,
+          "spearman_rho": 0.9129,
+          "mae_10": 0.531,
+          "rmse_10": 0.6964,
+          "pred_mean_10": 4.952,
+          "pred_p95_10": 7.931,
+          "pred_max_10": 8.32
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.9096,
-          "spearman_rho": 0.9147,
-          "mae_10": 0.6057,
-          "rmse_10": 0.7908,
-          "pred_mean_10": 5.429,
-          "pred_p95_10": 8.025,
-          "pred_max_10": 8.29
+          "pearson_r": 0.9145,
+          "spearman_rho": 0.9175,
+          "mae_10": 0.5819,
+          "rmse_10": 0.7518,
+          "pred_mean_10": 5.273,
+          "pred_p95_10": 7.948,
+          "pred_max_10": 8.154
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9249,
-          "spearman_rho": 0.9005,
-          "mae_10": 0.4808,
-          "rmse_10": 0.6457,
-          "pred_mean_10": 4.922,
-          "pred_p95_10": 7.957,
-          "pred_max_10": 8.546
+          "pearson_r": 0.9258,
+          "spearman_rho": 0.8997,
+          "mae_10": 0.4803,
+          "rmse_10": 0.6365,
+          "pred_mean_10": 4.631,
+          "pred_p95_10": 7.851,
+          "pred_max_10": 8.32
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": 0.7016,
-          "female_signed_shift_10": 0.7817,
-          "mean_abs_shift_10": 0.7164,
-          "non_inflation_rate_pct": 11.84,
-          "retouch_prob_clean_mean": 0.004,
-          "retouch_prob_retouched_mean": 0.008
+          "mean_signed_shift_10": 0.2908,
+          "female_signed_shift_10": 0.2791,
+          "mean_abs_shift_10": 0.4218,
+          "non_inflation_rate_pct": 37.7,
+          "retouch_prob_clean_mean": 0.002,
+          "retouch_prob_retouched_mean": 0.002
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.4067,
-          "bounded_within_0p50_pct": 67.21,
+          "mean_abs_drift_10": 0.3099,
+          "bounded_within_0p50_pct": 79.05,
           "severe_drop_over_1p0_pct": 3.46
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.3108,
-          "bounded_within_0p55_pct": 83.79,
-          "severe_drop_over_1p0_pct": 3.28
+          "mean_abs_drift_10": 0.2883,
+          "bounded_within_0p55_pct": 88.34,
+          "severe_drop_over_1p0_pct": 2.19
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": -0.1387,
+          "female_signed_shift_10": -0.1433,
+          "mean_abs_drift_10": 0.2841,
+          "invariance_within_0p35_pct": 69.95,
+          "unfair_drop_over_0p50_pct": 10.75
         }
       }
     },
     {
       "epoch": 4,
       "phase": 1,
-      "train_loss": 1.6032,
+      "train_loss": 1.6513,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9218,
-          "spearman_rho": 0.9193,
-          "mae_10": 0.5481,
-          "rmse_10": 0.7178,
-          "pred_mean_10": 5.231,
-          "pred_p95_10": 7.927,
-          "pred_max_10": 8.48
+          "pearson_r": 0.9244,
+          "spearman_rho": 0.9185,
+          "mae_10": 0.5103,
+          "rmse_10": 0.6942,
+          "pred_mean_10": 5.181,
+          "pred_p95_10": 8.031,
+          "pred_max_10": 8.318
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.9227,
-          "spearman_rho": 0.9286,
-          "mae_10": 0.5952,
-          "rmse_10": 0.7765,
-          "pred_mean_10": 5.555,
-          "pred_p95_10": 7.994,
-          "pred_max_10": 8.256
+          "pearson_r": 0.9252,
+          "spearman_rho": 0.9275,
+          "mae_10": 0.5487,
+          "rmse_10": 0.7456,
+          "pred_mean_10": 5.493,
+          "pred_p95_10": 8.091,
+          "pred_max_10": 8.311
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9233,
-          "spearman_rho": 0.9027,
-          "mae_10": 0.5011,
-          "rmse_10": 0.654,
-          "pred_mean_10": 4.909,
-          "pred_p95_10": 7.754,
-          "pred_max_10": 8.48
+          "pearson_r": 0.9235,
+          "spearman_rho": 0.9011,
+          "mae_10": 0.472,
+          "rmse_10": 0.6389,
+          "pred_mean_10": 4.87,
+          "pred_p95_10": 7.857,
+          "pred_max_10": 8.318
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": 0.3999,
-          "female_signed_shift_10": 0.4489,
-          "mean_abs_shift_10": 0.433,
-          "non_inflation_rate_pct": 23.32,
-          "retouch_prob_clean_mean": 0.002,
-          "retouch_prob_retouched_mean": 0.004
+          "mean_signed_shift_10": 0.3608,
+          "female_signed_shift_10": 0.3443,
+          "mean_abs_shift_10": 0.4321,
+          "non_inflation_rate_pct": 30.78,
+          "retouch_prob_clean_mean": 0.001,
+          "retouch_prob_retouched_mean": 0.001
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.2445,
-          "bounded_within_0p50_pct": 86.89,
-          "severe_drop_over_1p0_pct": 0.73
+          "mean_abs_drift_10": 0.2698,
+          "bounded_within_0p50_pct": 84.7,
+          "severe_drop_over_1p0_pct": 1.28
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.225,
-          "bounded_within_0p55_pct": 91.99,
-          "severe_drop_over_1p0_pct": 1.09
+          "mean_abs_drift_10": 0.2922,
+          "bounded_within_0p55_pct": 86.7,
+          "severe_drop_over_1p0_pct": 2.37
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": -0.1748,
+          "female_signed_shift_10": -0.1839,
+          "mean_abs_drift_10": 0.2796,
+          "invariance_within_0p35_pct": 70.67,
+          "unfair_drop_over_0p50_pct": 13.66
         }
       }
     },
     {
       "epoch": 5,
       "phase": 1,
-      "train_loss": 1.502,
+      "train_loss": 1.4288,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9257,
-          "spearman_rho": 0.9231,
-          "mae_10": 0.5297,
-          "rmse_10": 0.6795,
-          "pred_mean_10": 4.878,
-          "pred_p95_10": 7.968,
-          "pred_max_10": 8.513
+          "pearson_r": 0.9223,
+          "spearman_rho": 0.9182,
+          "mae_10": 0.545,
+          "rmse_10": 0.721,
+          "pred_mean_10": 5.19,
+          "pred_p95_10": 8.039,
+          "pred_max_10": 8.453
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.9266,
-          "spearman_rho": 0.9298,
-          "mae_10": 0.5426,
-          "rmse_10": 0.7024,
-          "pred_mean_10": 5.26,
-          "pred_p95_10": 8.029,
-          "pred_max_10": 8.284
+          "pearson_r": 0.9199,
+          "spearman_rho": 0.924,
+          "mae_10": 0.601,
+          "rmse_10": 0.7889,
+          "pred_mean_10": 5.52,
+          "pred_p95_10": 8.099,
+          "pred_max_10": 8.391
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9299,
-          "spearman_rho": 0.9093,
-          "mae_10": 0.5168,
-          "rmse_10": 0.6559,
-          "pred_mean_10": 4.497,
-          "pred_p95_10": 7.727,
-          "pred_max_10": 8.513
+          "pearson_r": 0.9248,
+          "spearman_rho": 0.9056,
+          "mae_10": 0.4892,
+          "rmse_10": 0.6462,
+          "pred_mean_10": 4.862,
+          "pred_p95_10": 7.945,
+          "pred_max_10": 8.453
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": 0.4597,
-          "female_signed_shift_10": 0.5424,
-          "mean_abs_shift_10": 0.488,
-          "non_inflation_rate_pct": 20.77,
+          "mean_signed_shift_10": 0.2377,
+          "female_signed_shift_10": 0.2302,
+          "mean_abs_shift_10": 0.3773,
+          "non_inflation_rate_pct": 43.72,
           "retouch_prob_clean_mean": 0.001,
-          "retouch_prob_retouched_mean": 0.003
+          "retouch_prob_retouched_mean": 0.001
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.2901,
-          "bounded_within_0p50_pct": 82.51,
-          "severe_drop_over_1p0_pct": 1.82
+          "mean_abs_drift_10": 0.3166,
+          "bounded_within_0p50_pct": 80.51,
+          "severe_drop_over_1p0_pct": 3.64
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.2962,
-          "bounded_within_0p55_pct": 86.34,
-          "severe_drop_over_1p0_pct": 2.37
+          "mean_abs_drift_10": 0.2913,
+          "bounded_within_0p55_pct": 86.52,
+          "severe_drop_over_1p0_pct": 1.64
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": -0.1402,
+          "female_signed_shift_10": -0.1495,
+          "mean_abs_drift_10": 0.3191,
+          "invariance_within_0p35_pct": 64.66,
+          "unfair_drop_over_0p50_pct": 13.11
         }
       }
     },
     {
       "epoch": 6,
       "phase": 2,
-      "train_loss": 2.8734,
+      "train_loss": 3.6605,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9238,
-          "spearman_rho": 0.9285,
-          "mae_10": 0.4999,
-          "rmse_10": 0.6612,
-          "pred_mean_10": 4.929,
-          "pred_p95_10": 8.005,
-          "pred_max_10": 8.433
+          "pearson_r": 0.9254,
+          "spearman_rho": 0.9223,
+          "mae_10": 0.5201,
+          "rmse_10": 0.6901,
+          "pred_mean_10": 5.196,
+          "pred_p95_10": 8.062,
+          "pred_max_10": 8.369
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.9261,
-          "spearman_rho": 0.9353,
-          "mae_10": 0.5135,
-          "rmse_10": 0.6773,
-          "pred_mean_10": 5.261,
-          "pred_p95_10": 8.043,
-          "pred_max_10": 8.25
+          "pearson_r": 0.9256,
+          "spearman_rho": 0.9289,
+          "mae_10": 0.5572,
+          "rmse_10": 0.7393,
+          "pred_mean_10": 5.495,
+          "pred_p95_10": 8.122,
+          "pred_max_10": 8.351
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9242,
-          "spearman_rho": 0.9144,
-          "mae_10": 0.4863,
-          "rmse_10": 0.6447,
-          "pred_mean_10": 4.598,
-          "pred_p95_10": 7.712,
-          "pred_max_10": 8.433
+          "pearson_r": 0.9262,
+          "spearman_rho": 0.9079,
+          "mae_10": 0.4831,
+          "rmse_10": 0.6373,
+          "pred_mean_10": 4.899,
+          "pred_p95_10": 7.805,
+          "pred_max_10": 8.369
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": -0.0603,
-          "female_signed_shift_10": -0.0635,
-          "mean_abs_shift_10": 0.2206,
-          "non_inflation_rate_pct": 79.42,
-          "retouch_prob_clean_mean": 0.066,
-          "retouch_prob_retouched_mean": 0.072
+          "mean_signed_shift_10": -0.1156,
+          "female_signed_shift_10": -0.1253,
+          "mean_abs_shift_10": 0.2673,
+          "non_inflation_rate_pct": 79.78,
+          "retouch_prob_clean_mean": 0.085,
+          "retouch_prob_retouched_mean": 0.102
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.2008,
-          "bounded_within_0p50_pct": 92.53,
-          "severe_drop_over_1p0_pct": 0.55
+          "mean_abs_drift_10": 0.2014,
+          "bounded_within_0p50_pct": 91.62,
+          "severe_drop_over_1p0_pct": 0.18
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.1865,
-          "bounded_within_0p55_pct": 95.63,
-          "severe_drop_over_1p0_pct": 0.55
+          "mean_abs_drift_10": 0.198,
+          "bounded_within_0p55_pct": 95.81,
+          "severe_drop_over_1p0_pct": 0.36
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": 0.0822,
+          "female_signed_shift_10": 0.077,
+          "mean_abs_drift_10": 0.1798,
+          "invariance_within_0p35_pct": 86.34,
+          "unfair_drop_over_0p50_pct": 0.36
         }
       }
     },
     {
       "epoch": 7,
       "phase": 2,
-      "train_loss": 2.2793,
+      "train_loss": 2.6068,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9226,
-          "spearman_rho": 0.928,
-          "mae_10": 0.5275,
-          "rmse_10": 0.6934,
-          "pred_mean_10": 4.77,
-          "pred_p95_10": 7.852,
-          "pred_max_10": 8.43
+          "pearson_r": 0.9268,
+          "spearman_rho": 0.9238,
+          "mae_10": 0.5008,
+          "rmse_10": 0.663,
+          "pred_mean_10": 5.113,
+          "pred_p95_10": 8.062,
+          "pred_max_10": 8.382
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.9262,
-          "spearman_rho": 0.9357,
-          "mae_10": 0.5206,
-          "rmse_10": 0.6781,
-          "pred_mean_10": 5.091,
-          "pred_p95_10": 7.938,
-          "pred_max_10": 8.231
+          "pearson_r": 0.9277,
+          "spearman_rho": 0.9313,
+          "mae_10": 0.5355,
+          "rmse_10": 0.7054,
+          "pred_mean_10": 5.416,
+          "pred_p95_10": 8.129,
+          "pred_max_10": 8.353
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9216,
-          "spearman_rho": 0.9122,
-          "mae_10": 0.5343,
-          "rmse_10": 0.7083,
-          "pred_mean_10": 4.451,
-          "pred_p95_10": 7.535,
-          "pred_max_10": 8.43
+          "pearson_r": 0.927,
+          "spearman_rho": 0.9084,
+          "mae_10": 0.4662,
+          "rmse_10": 0.6179,
+          "pred_mean_10": 4.811,
+          "pred_p95_10": 7.808,
+          "pred_max_10": 8.382
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": -0.1745,
-          "female_signed_shift_10": -0.2036,
-          "mean_abs_shift_10": 0.2541,
-          "non_inflation_rate_pct": 90.35,
-          "retouch_prob_clean_mean": 0.23,
-          "retouch_prob_retouched_mean": 0.277
+          "mean_signed_shift_10": -0.1454,
+          "female_signed_shift_10": -0.1646,
+          "mean_abs_shift_10": 0.2489,
+          "non_inflation_rate_pct": 85.43,
+          "retouch_prob_clean_mean": 0.189,
+          "retouch_prob_retouched_mean": 0.291
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.196,
-          "bounded_within_0p50_pct": 94.54,
-          "severe_drop_over_1p0_pct": 0.73
+          "mean_abs_drift_10": 0.1959,
+          "bounded_within_0p50_pct": 93.08,
+          "severe_drop_over_1p0_pct": 0.36
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.1751,
-          "bounded_within_0p55_pct": 96.17,
-          "severe_drop_over_1p0_pct": 0.0
+          "mean_abs_drift_10": 0.1758,
+          "bounded_within_0p55_pct": 97.09,
+          "severe_drop_over_1p0_pct": 0.18
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": 0.0746,
+          "female_signed_shift_10": 0.078,
+          "mean_abs_drift_10": 0.1608,
+          "invariance_within_0p35_pct": 90.71,
+          "unfair_drop_over_0p50_pct": 0.36
         }
       }
     },
     {
       "epoch": 8,
       "phase": 2,
-      "train_loss": 2.0574,
+      "train_loss": 2.2535,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9279,
-          "spearman_rho": 0.9295,
-          "mae_10": 0.4881,
-          "rmse_10": 0.6442,
-          "pred_mean_10": 4.922,
-          "pred_p95_10": 7.833,
-          "pred_max_10": 8.419
+          "pearson_r": 0.9263,
+          "spearman_rho": 0.9226,
+          "mae_10": 0.4939,
+          "rmse_10": 0.6575,
+          "pred_mean_10": 5.08,
+          "pred_p95_10": 7.973,
+          "pred_max_10": 8.35
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.93,
-          "spearman_rho": 0.9372,
-          "mae_10": 0.5008,
-          "rmse_10": 0.654,
-          "pred_mean_10": 5.234,
-          "pred_p95_10": 7.896,
-          "pred_max_10": 8.239
+          "pearson_r": 0.9274,
+          "spearman_rho": 0.9316,
+          "mae_10": 0.5186,
+          "rmse_10": 0.69,
+          "pred_mean_10": 5.372,
+          "pred_p95_10": 8.068,
+          "pred_max_10": 8.348
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9284,
-          "spearman_rho": 0.913,
-          "mae_10": 0.4755,
-          "rmse_10": 0.6342,
-          "pred_mean_10": 4.61,
-          "pred_p95_10": 7.588,
-          "pred_max_10": 8.419
+          "pearson_r": 0.9259,
+          "spearman_rho": 0.9026,
+          "mae_10": 0.4693,
+          "rmse_10": 0.6234,
+          "pred_mean_10": 4.789,
+          "pred_p95_10": 7.744,
+          "pred_max_10": 8.35
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": -0.1425,
-          "female_signed_shift_10": -0.1644,
-          "mean_abs_shift_10": 0.2335,
-          "non_inflation_rate_pct": 88.16,
-          "retouch_prob_clean_mean": 0.307,
-          "retouch_prob_retouched_mean": 0.396
+          "mean_signed_shift_10": -0.1115,
+          "female_signed_shift_10": -0.1202,
+          "mean_abs_shift_10": 0.2206,
+          "non_inflation_rate_pct": 84.88,
+          "retouch_prob_clean_mean": 0.218,
+          "retouch_prob_retouched_mean": 0.406
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.1894,
-          "bounded_within_0p50_pct": 93.99,
-          "severe_drop_over_1p0_pct": 0.55
+          "mean_abs_drift_10": 0.186,
+          "bounded_within_0p50_pct": 94.17,
+          "severe_drop_over_1p0_pct": 0.18
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.1646,
-          "bounded_within_0p55_pct": 97.63,
+          "mean_abs_drift_10": 0.168,
+          "bounded_within_0p55_pct": 96.17,
           "severe_drop_over_1p0_pct": 0.0
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": 0.0536,
+          "female_signed_shift_10": 0.0519,
+          "mean_abs_drift_10": 0.1469,
+          "invariance_within_0p35_pct": 92.9,
+          "unfair_drop_over_0p50_pct": 0.55
         }
       }
     },
     {
       "epoch": 9,
       "phase": 2,
-      "train_loss": 1.8213,
+      "train_loss": 1.9748,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9302,
-          "spearman_rho": 0.9291,
-          "mae_10": 0.492,
-          "rmse_10": 0.6467,
-          "pred_mean_10": 5.102,
-          "pred_p95_10": 7.859,
-          "pred_max_10": 8.399
+          "pearson_r": 0.9261,
+          "spearman_rho": 0.9229,
+          "mae_10": 0.4905,
+          "rmse_10": 0.6545,
+          "pred_mean_10": 5.023,
+          "pred_p95_10": 7.98,
+          "pred_max_10": 8.423
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.9318,
-          "spearman_rho": 0.936,
-          "mae_10": 0.522,
-          "rmse_10": 0.6803,
-          "pred_mean_10": 5.407,
-          "pred_p95_10": 7.9,
-          "pred_max_10": 8.278
+          "pearson_r": 0.9282,
+          "spearman_rho": 0.9323,
+          "mae_10": 0.5137,
+          "rmse_10": 0.6838,
+          "pred_mean_10": 5.327,
+          "pred_p95_10": 8.051,
+          "pred_max_10": 8.423
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9308,
-          "spearman_rho": 0.9122,
-          "mae_10": 0.462,
-          "rmse_10": 0.6114,
-          "pred_mean_10": 4.797,
-          "pred_p95_10": 7.644,
-          "pred_max_10": 8.399
+          "pearson_r": 0.9246,
+          "spearman_rho": 0.9029,
+          "mae_10": 0.4674,
+          "rmse_10": 0.6241,
+          "pred_mean_10": 4.719,
+          "pred_p95_10": 7.739,
+          "pred_max_10": 8.386
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": -0.1025,
-          "female_signed_shift_10": -0.1168,
-          "mean_abs_shift_10": 0.2132,
-          "non_inflation_rate_pct": 85.06,
-          "retouch_prob_clean_mean": 0.338,
-          "retouch_prob_retouched_mean": 0.449
+          "mean_signed_shift_10": -0.0805,
+          "female_signed_shift_10": -0.099,
+          "mean_abs_shift_10": 0.2169,
+          "non_inflation_rate_pct": 83.79,
+          "retouch_prob_clean_mean": 0.235,
+          "retouch_prob_retouched_mean": 0.441
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.1956,
-          "bounded_within_0p50_pct": 94.17,
+          "mean_abs_drift_10": 0.1937,
+          "bounded_within_0p50_pct": 94.35,
           "severe_drop_over_1p0_pct": 0.36
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.1596,
-          "bounded_within_0p55_pct": 98.0,
-          "severe_drop_over_1p0_pct": 0.0
+          "mean_abs_drift_10": 0.1754,
+          "bounded_within_0p55_pct": 95.81,
+          "severe_drop_over_1p0_pct": 0.18
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": 0.0498,
+          "female_signed_shift_10": 0.0487,
+          "mean_abs_drift_10": 0.1517,
+          "invariance_within_0p35_pct": 92.71,
+          "unfair_drop_over_0p50_pct": 0.73
         }
       }
     },
     {
       "epoch": 10,
       "phase": 2,
-      "train_loss": 1.661,
+      "train_loss": 1.7981,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.9303,
-          "spearman_rho": 0.93,
-          "mae_10": 0.4799,
-          "rmse_10": 0.6346,
-          "pred_mean_10": 5.035,
-          "pred_p95_10": 7.836,
-          "pred_max_10": 8.453
+          "pearson_r": 0.9268,
+          "spearman_rho": 0.9222,
+          "mae_10": 0.4902,
+          "rmse_10": 0.6519,
+          "pred_mean_10": 5.055,
+          "pred_p95_10": 7.888,
+          "pred_max_10": 8.365
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.9324,
-          "spearman_rho": 0.9374,
-          "mae_10": 0.5024,
-          "rmse_10": 0.6595,
-          "pred_mean_10": 5.344,
-          "pred_p95_10": 7.909,
-          "pred_max_10": 8.341
+          "pearson_r": 0.9291,
+          "spearman_rho": 0.9323,
+          "mae_10": 0.5087,
+          "rmse_10": 0.6787,
+          "pred_mean_10": 5.354,
+          "pred_p95_10": 7.99,
+          "pred_max_10": 8.349
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9301,
-          "spearman_rho": 0.9118,
-          "mae_10": 0.4575,
-          "rmse_10": 0.6089,
-          "pred_mean_10": 4.728,
-          "pred_p95_10": 7.593,
-          "pred_max_10": 8.453
+          "pearson_r": 0.9249,
+          "spearman_rho": 0.9006,
+          "mae_10": 0.4718,
+          "rmse_10": 0.624,
+          "pred_mean_10": 4.758,
+          "pred_p95_10": 7.663,
+          "pred_max_10": 8.365
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": -0.0813,
-          "female_signed_shift_10": -0.0941,
-          "mean_abs_shift_10": 0.2106,
-          "non_inflation_rate_pct": 82.33,
-          "retouch_prob_clean_mean": 0.342,
-          "retouch_prob_retouched_mean": 0.479
+          "mean_signed_shift_10": -0.0627,
+          "female_signed_shift_10": -0.0729,
+          "mean_abs_shift_10": 0.2073,
+          "non_inflation_rate_pct": 81.97,
+          "retouch_prob_clean_mean": 0.223,
+          "retouch_prob_retouched_mean": 0.44
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.1994,
-          "bounded_within_0p50_pct": 94.35,
-          "severe_drop_over_1p0_pct": 0.36
+          "mean_abs_drift_10": 0.1914,
+          "bounded_within_0p50_pct": 94.72,
+          "severe_drop_over_1p0_pct": 0.18
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.1672,
-          "bounded_within_0p55_pct": 97.81,
-          "severe_drop_over_1p0_pct": 0.18
+          "mean_abs_drift_10": 0.1706,
+          "bounded_within_0p55_pct": 96.72,
+          "severe_drop_over_1p0_pct": 0.0
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": 0.0476,
+          "female_signed_shift_10": 0.0496,
+          "mean_abs_drift_10": 0.1469,
+          "invariance_within_0p35_pct": 94.35,
+          "unfair_drop_over_0p50_pct": 0.73
         }
       }
     },
     {
       "epoch": 11,
       "phase": 2,
-      "train_loss": 1.5886,
+      "train_loss": 1.6869,
       "val": {
         "overall": {
           "count": 549,
-          "pearson_r": 0.93,
-          "spearman_rho": 0.9301,
-          "mae_10": 0.4888,
-          "rmse_10": 0.6405,
-          "pred_mean_10": 4.885,
-          "pred_p95_10": 7.899,
-          "pred_max_10": 8.518
+          "pearson_r": 0.9261,
+          "spearman_rho": 0.9215,
+          "mae_10": 0.4899,
+          "rmse_10": 0.6501,
+          "pred_mean_10": 4.992,
+          "pred_p95_10": 7.872,
+          "pred_max_10": 8.407
         },
         "female_only": {
           "count": 274,
-          "pearson_r": 0.9334,
-          "spearman_rho": 0.9387,
-          "mae_10": 0.4955,
-          "rmse_10": 0.645,
-          "pred_mean_10": 5.195,
-          "pred_p95_10": 7.986,
-          "pred_max_10": 8.422
+          "pearson_r": 0.9293,
+          "spearman_rho": 0.9323,
+          "mae_10": 0.5019,
+          "rmse_10": 0.6653,
+          "pred_mean_10": 5.282,
+          "pred_p95_10": 8.009,
+          "pred_max_10": 8.379
         },
         "male_only": {
           "count": 275,
-          "pearson_r": 0.9277,
-          "spearman_rho": 0.9104,
-          "mae_10": 0.4821,
-          "rmse_10": 0.636,
-          "pred_mean_10": 4.576,
-          "pred_p95_10": 7.667,
-          "pred_max_10": 8.518
+          "pearson_r": 0.9225,
+          "spearman_rho": 0.8982,
+          "mae_10": 0.478,
+          "rmse_10": 0.6347,
+          "pred_mean_10": 4.702,
+          "pred_p95_10": 7.612,
+          "pred_max_10": 8.407
         },
         "anti_retouch_stress": {
-          "mean_signed_shift_10": -0.0962,
-          "female_signed_shift_10": -0.1167,
-          "mean_abs_shift_10": 0.2263,
-          "non_inflation_rate_pct": 82.51,
-          "retouch_prob_clean_mean": 0.329,
-          "retouch_prob_retouched_mean": 0.481
+          "mean_signed_shift_10": -0.0611,
+          "female_signed_shift_10": -0.0624,
+          "mean_abs_shift_10": 0.2083,
+          "non_inflation_rate_pct": 82.7,
+          "retouch_prob_clean_mean": 0.22,
+          "retouch_prob_retouched_mean": 0.441
         },
         "side_pose_28deg_stress": {
-          "mean_abs_drift_10": 0.2112,
-          "bounded_within_0p50_pct": 92.35,
-          "severe_drop_over_1p0_pct": 0.73
+          "mean_abs_drift_10": 0.192,
+          "bounded_within_0p50_pct": 94.35,
+          "severe_drop_over_1p0_pct": 0.18
         },
         "partial_occlusion_stress": {
-          "mean_abs_drift_10": 0.1826,
+          "mean_abs_drift_10": 0.17,
           "bounded_within_0p55_pct": 96.36,
-          "severe_drop_over_1p0_pct": 0.36
+          "severe_drop_over_1p0_pct": 0.0
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": 0.0455,
+          "female_signed_shift_10": 0.0463,
+          "mean_abs_drift_10": 0.1466,
+          "invariance_within_0p35_pct": 93.81,
+          "unfair_drop_over_0p50_pct": 0.73
+        }
+      }
+    },
+    {
+      "epoch": 12,
+      "phase": 2,
+      "train_loss": 1.5739,
+      "val": {
+        "overall": {
+          "count": 549,
+          "pearson_r": 0.9272,
+          "spearman_rho": 0.9223,
+          "mae_10": 0.4872,
+          "rmse_10": 0.6486,
+          "pred_mean_10": 5.041,
+          "pred_p95_10": 7.854,
+          "pred_max_10": 8.357
+        },
+        "female_only": {
+          "count": 274,
+          "pearson_r": 0.9301,
+          "spearman_rho": 0.9325,
+          "mae_10": 0.5004,
+          "rmse_10": 0.6698,
+          "pred_mean_10": 5.33,
+          "pred_p95_10": 7.956,
+          "pred_max_10": 8.313
+        },
+        "male_only": {
+          "count": 275,
+          "pearson_r": 0.924,
+          "spearman_rho": 0.8997,
+          "mae_10": 0.474,
+          "rmse_10": 0.6267,
+          "pred_mean_10": 4.754,
+          "pred_p95_10": 7.607,
+          "pred_max_10": 8.357
+        },
+        "anti_retouch_stress": {
+          "mean_signed_shift_10": -0.0513,
+          "female_signed_shift_10": -0.0481,
+          "mean_abs_shift_10": 0.2053,
+          "non_inflation_rate_pct": 82.15,
+          "retouch_prob_clean_mean": 0.243,
+          "retouch_prob_retouched_mean": 0.466
+        },
+        "side_pose_28deg_stress": {
+          "mean_abs_drift_10": 0.1944,
+          "bounded_within_0p50_pct": 93.62,
+          "severe_drop_over_1p0_pct": 0.18
+        },
+        "partial_occlusion_stress": {
+          "mean_abs_drift_10": 0.1716,
+          "bounded_within_0p55_pct": 96.54,
+          "severe_drop_over_1p0_pct": 0.0
+        },
+        "flash_oil_cheek_hair_stress": {
+          "mean_signed_shift_10": 0.0531,
+          "female_signed_shift_10": 0.0554,
+          "mean_abs_drift_10": 0.1476,
+          "invariance_within_0p35_pct": 93.81,
+          "unfair_drop_over_0p50_pct": 0.55
         }
       }
     }

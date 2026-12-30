@@ -27,9 +27,9 @@ import pyarrow.parquet as pq
 import torch
 from PIL import Image, ImageDraw, ImageFont
 
-from face_alignment_and_biomarkers import extract_artifact_biomarkers_8d
+from face_alignment_and_biomarkers import attenuate_flash_specular_glints, extract_artifact_biomarkers_8d
 from inference_v3 import UniBeautyV3Predictor
-from perturbations import apply_beauty_retouch, apply_side_pose_warp
+from perturbations import apply_beauty_retouch, apply_flash_oil_and_cheek_hair, apply_side_pose_warp
 from train_and_eval_v3 import predict_with_tta, rgb_to_tensor
 
 
@@ -205,25 +205,33 @@ def download_pil(url: str, timeout: int = 12) -> Image.Image:
     return Image.open(io.BytesIO(raw)).convert("RGB")
 
 
-def check_strict_single_frontal_face(predictor: UniBeautyV3Predictor, pil_im: Image.Image, max_yaw: float = 21.0):
-    """使用 YuNet 验证单人清晰正脸（过滤合影、远景与大侧脸）。"""
+def check_strict_single_frontal_face(predictor: UniBeautyV3Predictor, pil_im: Image.Image, max_yaw: float = 23.5):
+    """使用 YuNet 验证单人清晰正脸（过滤合影、远景与大侧脸，在 <=512px 标准尺度上检测）。"""
     rgb = np.array(pil_im.convert("RGB"))
     H, W = rgb.shape[:2]
+    if max(H, W) > 540:
+        sc = 512.0 / float(max(H, W))
+        rgb_det = np.array(
+            Image.fromarray(rgb).resize((max(64, int(round(W * sc))), max(64, int(round(H * sc)))), Image.Resampling.LANCZOS)
+        )
+    else:
+        rgb_det = rgb
+    Hd, Wd = rgb_det.shape[:2]
     yunet = predictor.processor._yunet
     if yunet is not None:
-        bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-        yunet.setInputSize((W, H))
+        bgr = cv2.cvtColor(rgb_det, cv2.COLOR_RGB2BGR)
+        yunet.setInputSize((Wd, Hd))
         _, faces = yunet.detect(bgr)
         if faces is None or len(faces) == 0:
             return None
-        valid = [f for f in faces if float(f[14]) >= 0.72 and f[2] >= 36 and f[3] >= 36]
+        valid = [f for f in faces if float(f[14]) >= 0.72 and f[2] >= 32 and f[3] >= 32]
         if not valid:
             return None
         valid.sort(key=lambda f: float(f[2] * f[3]), reverse=True)
         top = valid[0]
-        if float(top[14]) < 0.84 or top[2] < 54 or top[3] < 54:
+        if float(top[14]) < 0.82 or top[2] < 46 or top[3] < 46:
             return None
-        if len(valid) >= 2 and (top[2] * top[3]) < 2.4 * (valid[1][2] * valid[1][3]):
+        if len(valid) >= 2 and (top[2] * top[3]) < 2.5 * (valid[1][2] * valid[1][3]):
             return None
 
     aligned_224, geom_32d, art_8d, meta = predictor.processor.process(pil_im, out_size=224)
@@ -232,7 +240,7 @@ def check_strict_single_frontal_face(predictor: UniBeautyV3Predictor, pil_im: Im
     yaw = float(meta.get("yaw_deg", 99.0))
     pitch = float(meta.get("pitch_deg", 99.0))
     roll = float(meta.get("roll_deg", 99.0))
-    if abs(yaw) > max_yaw or abs(roll) > 16.0 or abs(pitch) > 20.0:
+    if abs(yaw) > max_yaw or abs(roll) > 16.5 or abs(pitch) > 21.0:
         return None
     return aligned_224, geom_32d, art_8d, meta
 
@@ -259,14 +267,14 @@ def batch_full_evaluate_100(
     selected: List[Dict],
     rng: np.random.Generator,
 ) -> None:
-    """对最终入选的 100 名亚洲女性执行完整 2x TTA + 重度美颜过曝压力测试 + 25°侧脸透视压力测试。"""
+    """对最终入选的 100 名亚洲女性执行完整 2x TTA + 重度美颜过曝压力测试 + 25°侧脸透视测试 + 直闪油光斑点&黑发切脸不变性测试。"""
     dev = predictor.device
     bs = 16
     for st in range(0, len(selected), bs):
         sub = selected[st:st + bs]
-        ic, ir, iside = [], [], []
+        ic, ir, iside, ifh = [], [], [], []
         gc, gside = [], []
-        ac, ar, aside = [], [], []
+        ac, ar, aside, afh = [], [], [], []
 
         for c in sub:
             rgb = c["aligned_224"]
@@ -282,23 +290,30 @@ def batch_full_evaluate_100(
             g_s[23] = 25.0 / 65.0
             a_s = extract_artifact_biomarkers_8d(rgb_s)
 
+            rgb_fh_raw, _, _ = apply_flash_oil_and_cheek_hair(rgb, severity=0.78, mode="both", rng=rng)
+            rgb_fh = attenuate_flash_specular_glints(rgb_fh_raw)
+            a_fh = extract_artifact_biomarkers_8d(rgb_fh)
+
             ic.append(rgb_to_tensor(rgb))
             ir.append(rgb_to_tensor(rgb_ret))
             iside.append(rgb_to_tensor(rgb_s))
+            ifh.append(rgb_to_tensor(rgb_fh))
             gc.append(torch.from_numpy(g))
             gside.append(torch.from_numpy(g_s))
             ac.append(torch.from_numpy(a))
             ar.append(torch.from_numpy(a_ret))
             aside.append(torch.from_numpy(a_s))
+            afh.append(torch.from_numpy(a_fh))
 
         d0 = torch.zeros(len(sub), dtype=torch.long, device=dev)
-        tc, tr, ts = torch.stack(ic).to(dev), torch.stack(ir).to(dev), torch.stack(iside).to(dev)
+        tc, tr, ts, tfh = torch.stack(ic).to(dev), torch.stack(ir).to(dev), torch.stack(iside).to(dev), torch.stack(ifh).to(dev)
         tgc, tgs = torch.stack(gc).to(dev), torch.stack(gside).to(dev)
-        tac, tar, tas = torch.stack(ac).to(dev), torch.stack(ar).to(dev), torch.stack(aside).to(dev)
+        tac, tar, tas, tafh = torch.stack(ac).to(dev), torch.stack(ar).to(dev), torch.stack(aside).to(dev), torch.stack(afh).to(dev)
 
         oc = predict_with_tta(predictor.model, tc, tgc, tac, d0, use_tta=True)
         or_ = predict_with_tta(predictor.model, tr, tgc, tar, d0, use_tta=True)
         os_ = predict_with_tta(predictor.model, ts, tgs, tas, d0, use_tta=True)
+        ofh = predict_with_tta(predictor.model, tfh, tgc, tafh, d0, use_tta=True)
 
         for i, c in enumerate(sub):
             sc = float(np.clip(oc["score_10"][i].item(), 0.0, 10.0))
@@ -306,6 +321,7 @@ def batch_full_evaluate_100(
             uc = float(oc["uncertainty_10"][i].item())
             sr = float(np.clip(or_["score_10"][i].item(), 0.0, 10.0))
             ss = float(np.clip(os_["score_10"][i].item(), 0.0, 10.0))
+            sfh = float(np.clip(ofh["score_10"][i].item(), 0.0, 10.0))
             c.update(
                 {
                     "score_10": round(sc, 2),
@@ -317,6 +333,8 @@ def batch_full_evaluate_100(
                     "heavy_filter_shift_10": round(sr - sc, 2),
                     "side_25deg_score_10": round(ss, 2),
                     "side_25deg_drift_10": round(ss - sc, 2),
+                    "flash_hair_score_10": round(sfh, 2),
+                    "flash_hair_shift_10": round(sfh - sc, 2),
                 }
             )
 
@@ -360,7 +378,7 @@ def render_spectrum_wall_20(selected_100: List[Dict], out_path: str):
         draw.text((tx, ty + 34), f"Unc: +/-{c['uncertainty_10']:.2f} | Yaw: {c['yaw_deg']:+.1f}d", fill=(195, 205, 215), font=font)
         draw.text(
             (tx, ty + 51),
-            f"Filter:{c['heavy_filter_shift_10']:+.2f} | Side25:{c['side_25deg_drift_10']:+.2f}",
+            f"Flt:{c['heavy_filter_shift_10']:+.2f} Side:{c['side_25deg_drift_10']:+.2f} OilH:{c['flash_hair_shift_10']:+.2f}",
             fill=(155, 205, 250),
             font=font,
         )
@@ -376,8 +394,9 @@ def render_distribution_plot(records: List[Dict], out_path: str):
     all_s = np.array([r["score_10"] for r in records])
     ret_s = np.array([r["heavy_filter_score_10"] for r in records])
     side_s = np.array([r["side_25deg_score_10"] for r in records])
+    fh_s = np.array([r["flash_hair_score_10"] for r in records])
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.8), dpi=160)
+    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.9), dpi=160)
 
     bins = np.linspace(1.5, 8.8, 16)
     axes[0].hist(
@@ -390,15 +409,16 @@ def render_distribution_plot(records: List[Dict], out_path: str):
         alpha=0.9,
     )
     axes[0].set_title("Score Spectrum of 100 Asian Women (Low-to-High 0-10 Scale)", fontsize=11, fontweight="bold")
-    axes[0].set_xlabel("UniBeauty-v3 Score (0.0 - 10.0)")
+    axes[0].set_xlabel("UniBeauty-v3.1 Score (0.0 - 10.0)")
     axes[0].set_ylabel("Number of Portraits")
     axes[0].grid(axis="y", linestyle="--", alpha=0.35)
     axes[0].legend(frameon=True, fontsize=9)
 
     axes[1].plot([1.5, 8.8], [1.5, 8.8], "k--", lw=1.2, label="y = x (Ideal Invariance)")
-    axes[1].scatter(all_s, ret_s, s=26, alpha=0.78, color="#ef4444", label="After Heavy Beauty Filter + Overexposure")
-    axes[1].scatter(all_s, side_s, s=26, alpha=0.78, color="#10b981", marker="^", label="After 25-deg Side-Pose Warp")
-    axes[1].set_title("Anti-Filter Debiasing & Side-Pose Stability (N=100 Asian Women)", fontsize=11, fontweight="bold")
+    axes[1].scatter(all_s, ret_s, s=24, alpha=0.75, color="#ef4444", label="After Heavy Beauty Filter + Overexposure")
+    axes[1].scatter(all_s, side_s, s=24, alpha=0.75, color="#10b981", marker="^", label="After 25-deg Side-Pose Warp")
+    axes[1].scatter(all_s, fh_s, s=26, alpha=0.82, color="#f59e0b", marker="D", label="After Flash Oil-Spots + Cheek Black Hair")
+    axes[1].set_title("Anti-Filter, Side-Pose & Oil/Stray-Hair Invariance (N=100)", fontsize=11, fontweight="bold")
     axes[1].set_xlabel("Original Clean Score (0.0 - 10.0)")
     axes[1].set_ylabel("Perturbed Score (0.0 - 10.0)")
     axes[1].set_xlim(1.5, 8.8)
@@ -452,7 +472,7 @@ def main():
             except Exception:
                 continue
 
-            checked = check_strict_single_frontal_face(predictor, pil_im, max_yaw=21.0)
+            checked = check_strict_single_frontal_face(predictor, pil_im, max_yaw=23.5)
             if checked is None:
                 continue
             aligned_224, geom_32d, art_8d, meta = checked
@@ -501,10 +521,34 @@ def main():
             except Exception:
                 continue
 
+            # 同样使用单人检测 + 自然皮肤色度占比校验，剔除戏剧油彩脸谱（如歌舞伎白涂妆）或双人抢镜裁切图
+            rgb_raw = np.array(pil_im)
+            if predictor.processor._yunet is not None:
+                Ho, Wo = rgb_raw.shape[:2]
+                predictor.processor._yunet.setInputSize((Wo, Ho))
+                _, f_ord = predictor.processor._yunet.detect(cv2.cvtColor(rgb_raw, cv2.COLOR_RGB2BGR))
+                if f_ord is None or len(f_ord) == 0:
+                    continue
+                v_ord = [f for f in f_ord if float(f[14]) >= 0.70 and f[2] >= 36 and f[3] >= 36]
+                if not v_ord:
+                    continue
+                v_ord.sort(key=lambda f: float(f[2] * f[3]), reverse=True)
+                if len(v_ord) >= 2 and (v_ord[0][2] * v_ord[0][3]) < 3.0 * (v_ord[1][2] * v_ord[1][3]):
+                    continue
+
             aligned_224, geom_32d, art_8d, meta = predictor.processor.process(pil_im, out_size=224)
             if not meta.get("detected"):
                 continue
             if abs(meta.get("yaw_deg", 99.0)) > 16.5 or abs(meta.get("roll_deg", 99.0)) > 13.0:
+                continue
+
+            # 排除全脸戏剧白涂/蓝绿油彩脸谱：要求中心脸颊区域至少 45% 像素落在自然人类肤色色度范围内
+            ycrcb_chk = cv2.cvtColor(aligned_224[95:165, 50:174], cv2.COLOR_RGB2YCrCb).astype(np.float32)
+            nat_skin = (
+                (ycrcb_chk[:, :, 1] >= 131.0) & (ycrcb_chk[:, :, 1] <= 178.0) &
+                (ycrcb_chk[:, :, 2] >= 78.0) & (ycrcb_chk[:, :, 2] <= 130.0)
+            )
+            if float(nat_skin.mean()) < 0.45:
                 continue
 
             age_str = age_map.get(int(row["age"]), "成年")
@@ -582,6 +626,8 @@ def main():
             "heavy_filter_shift_10": item["heavy_filter_shift_10"],
             "side_25deg_score_10": item["side_25deg_score_10"],
             "side_25deg_drift_10": item["side_25deg_drift_10"],
+            "flash_hair_score_10": item["flash_hair_score_10"],
+            "flash_hair_shift_10": item["flash_hair_shift_10"],
             "file": rel_file,
             "license": item["license"],
             "source": item["source_url"],

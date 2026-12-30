@@ -30,8 +30,8 @@ python3 -u train_and_eval_v3.py \
   --data-dir /content/unibeauty_v3_data \
   --out-dir /content/unibeauty_v3_runs \
   --phase1-epochs 5 \
-  --phase2-epochs 6 \
-  --batch-size 48 \
-  --lr 2.5e-4
+  --phase2-epochs 7 \
+  --batch-size 36 \
+  --lr 2.2e-4
 
 echo "=== ALL_PIPELINE_STEPS_COMPLETED ==="

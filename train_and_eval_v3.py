@@ -32,10 +32,11 @@ import torch.nn.functional as F
 from scipy.stats import pearsonr, spearmanr
 from torch.utils.data import DataLoader, Dataset
 
-from face_alignment_and_biomarkers import extract_artifact_biomarkers_8d
+from face_alignment_and_biomarkers import attenuate_flash_specular_glints, extract_artifact_biomarkers_8d
 from perturbations import (
     apply_beauty_retouch,
     apply_combined_pose_occlusion,
+    apply_flash_oil_and_cheek_hair,
     apply_partial_occlusion,
     apply_side_pose_warp,
 )
@@ -46,6 +47,7 @@ from unibeauty_v3_model import (
     bounded_pose_occlusion_loss,
     compute_combo_ldl_loss,
     compute_extreme_sample_weights,
+    flash_hair_invariance_loss,
     gaussian_target_distribution,
 )
 
@@ -149,6 +151,18 @@ class SupervisedBeautyDataset(Dataset):
                 "vis_mask": torch.from_numpy(vis_mask.astype(np.float32)),
             })
 
+            # 3) 媒体直闪油光斑点 + 黑发切脸生图视图（50% 概率经过推理同款偏振软滚降，覆盖软滚降前后残余水光肌与切脸黑发）
+            sev_fh = float(rng.uniform(0.45, 0.95))
+            rgb_fh, fh_vm, _ = apply_flash_oil_and_cheek_hair(rgb, severity=sev_fh, mode="random", rng=rng)
+            if rng.random() < 0.50:
+                rgb_fh = attenuate_flash_specular_glints(rgb_fh)
+            art_fh = extract_artifact_biomarkers_8d(rgb_fh)
+            item.update({
+                "img_fh": rgb_to_tensor(rgb_fh),
+                "art_fh": torch.from_numpy(art_fh),
+                "fh_vis_mask": torch.from_numpy(fh_vm.astype(np.float32)),
+            })
+
         return item
 
 
@@ -194,6 +208,12 @@ class UnlabeledWildDataset(Dataset):
         geom_po[30] *= float(vis_mask[44:118, 46:178].mean())
         geom_po[31] *= float(vis_mask[118:192, 52:172].mean())
 
+        sev_fh = float(rng.uniform(0.45, 0.95))
+        rgb_fh, fh_vm, _ = apply_flash_oil_and_cheek_hair(rgb, severity=sev_fh, mode="random", rng=rng)
+        if rng.random() < 0.50:
+            rgb_fh = attenuate_flash_specular_glints(rgb_fh)
+        art_fh = extract_artifact_biomarkers_8d(rgb_fh)
+
         return {
             "img_clean": rgb_to_tensor(rgb),
             "geom_clean": torch.from_numpy(geom),
@@ -205,6 +225,9 @@ class UnlabeledWildDataset(Dataset):
             "geom_po": torch.from_numpy(geom_po),
             "art_po": torch.from_numpy(art_po),
             "vis_mask": torch.from_numpy(vis_mask.astype(np.float32)),
+            "img_fh": rgb_to_tensor(rgb_fh),
+            "art_fh": torch.from_numpy(art_fh),
+            "fh_vis_mask": torch.from_numpy(fh_vm.astype(np.float32)),
         }
 
 
@@ -270,7 +293,7 @@ def evaluate_supervised_and_stress(
     model.eval()
     n = len(rel_paths)
     pred_clean, pred_bone, pred_unc = [], [], []
-    pred_ret, pred_pose, pred_occ = [], [], []
+    pred_ret, pred_pose, pred_occ, pred_fh = [], [], [], []
     ret_det_clean, ret_det_pert = [], []
 
     rng = np.random.default_rng(12345)
@@ -278,9 +301,9 @@ def evaluate_supervised_and_stress(
 
     for start in range(0, n, batch_size):
         end = min(n, start + batch_size)
-        imgs_c, imgs_r, imgs_p, imgs_o = [], [], [], []
+        imgs_c, imgs_r, imgs_p, imgs_o, imgs_fh = [], [], [], [], []
         geoms_c, geoms_p, geoms_o = [], [], []
-        arts_c, arts_r, arts_p, arts_o = [], [], [], []
+        arts_c, arts_r, arts_p, arts_o, arts_fh = [], [], [], [], []
 
         for idx in range(start, end):
             p = os.path.join(data_dir, str(rel_paths[idx]))
@@ -311,10 +334,16 @@ def evaluate_supervised_and_stress(
             g_o[30] *= float(vmask[44:118, 46:178].mean())
             g_o[31] *= float(vmask[118:192, 52:172].mean())
 
+            # Stress D: 媒体直闪油光斑点 + 黑发切脸生图压力测试 (severity=0.78, mode="both")
+            rgb_fh_raw, _, _ = apply_flash_oil_and_cheek_hair(rgb, severity=0.78, mode="both", rng=rng)
+            rgb_fh = attenuate_flash_specular_glints(rgb_fh_raw)
+            a_fh = extract_artifact_biomarkers_8d(rgb_fh)
+
             imgs_c.append(rgb_to_tensor(rgb))
             imgs_r.append(rgb_to_tensor(rgb_r))
             imgs_p.append(rgb_to_tensor(rgb_p))
             imgs_o.append(rgb_to_tensor(rgb_o))
+            imgs_fh.append(rgb_to_tensor(rgb_fh))
 
             geoms_c.append(torch.from_numpy(g))
             geoms_p.append(torch.from_numpy(g_p))
@@ -324,11 +353,13 @@ def evaluate_supervised_and_stress(
             arts_r.append(torch.from_numpy(a_r))
             arts_p.append(torch.from_numpy(a_p))
             arts_o.append(torch.from_numpy(a_o))
+            arts_fh.append(torch.from_numpy(a_fh))
 
         tc = torch.stack(imgs_c).to(device)
         tr = torch.stack(imgs_r).to(device)
         tp = torch.stack(imgs_p).to(device)
         to = torch.stack(imgs_o).to(device)
+        tfh = torch.stack(imgs_fh).to(device)
 
         gc = torch.stack(geoms_c).to(device)
         gp = torch.stack(geoms_p).to(device)
@@ -338,6 +369,7 @@ def evaluate_supervised_and_stress(
         ar = torch.stack(arts_r).to(device)
         ap = torch.stack(arts_p).to(device)
         ao = torch.stack(arts_o).to(device)
+        afh = torch.stack(arts_fh).to(device)
 
         d0 = torch.zeros(tc.shape[0], dtype=torch.long, device=device)
 
@@ -345,6 +377,7 @@ def evaluate_supervised_and_stress(
         or_ = predict_with_tta(model, tr, gc, ar, d0, use_tta=use_tta)
         op = predict_with_tta(model, tp, gp, ap, d0, use_tta=use_tta)
         oo = predict_with_tta(model, to, go, ao, d0, use_tta=use_tta)
+        ofh = predict_with_tta(model, tfh, gc, afh, d0, use_tta=use_tta)
 
         key = "bone_score_10" if use_bone_score else "score_10"
         pred_clean.extend(oc[key].cpu().numpy().tolist())
@@ -353,6 +386,7 @@ def evaluate_supervised_and_stress(
         pred_ret.extend(or_[key].cpu().numpy().tolist())
         pred_pose.extend(op[key].cpu().numpy().tolist())
         pred_occ.extend(oo[key].cpu().numpy().tolist())
+        pred_fh.extend(ofh[key].cpu().numpy().tolist())
         ret_det_clean.extend(oc["retouch_prob"].cpu().numpy().tolist())
         ret_det_pert.extend(or_["retouch_prob"].cpu().numpy().tolist())
 
@@ -361,6 +395,7 @@ def evaluate_supervised_and_stress(
     yr = np.array(pred_ret, dtype=np.float64)
     yp = np.array(pred_pose, dtype=np.float64)
     yo = np.array(pred_occ, dtype=np.float64)
+    yfh = np.array(pred_fh, dtype=np.float64)
     fem_mask = is_female.astype(bool)
     male_mask = ~fem_mask
 
@@ -386,6 +421,8 @@ def evaluate_supervised_and_stress(
     ret_delta = yr - yc
     pose_abs = np.abs(yp - yc)
     occ_abs = np.abs(yo - yc)
+    fh_delta = yfh - yc
+    fh_abs = np.abs(fh_delta)
 
     return {
         "overall": _metrics(y_true, yc),
@@ -409,6 +446,13 @@ def evaluate_supervised_and_stress(
             "bounded_within_0p55_pct": round(float(np.mean(occ_abs <= 0.55) * 100.0), 2),
             "severe_drop_over_1p0_pct": round(float(np.mean(occ_abs > 1.00) * 100.0), 2),
         },
+        "flash_oil_cheek_hair_stress": {
+            "mean_signed_shift_10": round(float(np.mean(fh_delta)), 4),
+            "female_signed_shift_10": round(float(np.mean(fh_delta[fem_mask])), 4),
+            "mean_abs_drift_10": round(float(np.mean(fh_abs)), 4),
+            "invariance_within_0p35_pct": round(float(np.mean(fh_abs <= 0.35) * 100.0), 2),
+            "unfair_drop_over_0p50_pct": round(float(np.mean(fh_delta < -0.50) * 100.0), 2),
+        },
     }
 
 
@@ -428,42 +472,50 @@ def evaluate_wild_benchmarks(
     if os.path.exists(ca_path):
         ca = np.load(ca_path, allow_pickle=True)
         rpaths, geoms, arts, attrs = ca["rel_paths"], ca["geoms"], ca["arts"], ca["attrs"]
-        s_clean, s_bone, s_ret, s_po = [], [], [], []
+        s_clean, s_bone, s_ret, s_po, s_fh = [], [], [], [], []
 
         for st in range(0, len(rpaths), 32):
             ed = min(len(rpaths), st + 32)
-            ic, ir, ip, gc, gp, ac, ar, ap = [], [], [], [], [], [], [], []
+            ic, ir, ip, ifh, gc, gp, ac, ar, ap, afh = [], [], [], [], [], [], [], [], [], []
             for idx in range(st, ed):
                 bgr = cv2.imread(os.path.join(data_dir, str(rpaths[idx])))
                 rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
                 g, a = geoms[idx].copy(), arts[idx].copy()
                 rgb_r, _ = apply_beauty_retouch(rgb, severity=0.82, rng=rng)
                 rgb_p, vm = apply_combined_pose_occlusion(rgb, severity=0.65, rng=rng)
+                rgb_fh_raw, _, _ = apply_flash_oil_and_cheek_hair(rgb, severity=0.78, mode="both", rng=rng)
+                rgb_fh = attenuate_flash_specular_glints(rgb_fh_raw)
                 gp_i = g.copy()
                 gp_i[28] *= float(vm[56:184, 36:112].mean())
                 gp_i[29] *= float(vm[56:184, 112:188].mean())
                 ic.append(rgb_to_tensor(rgb))
                 ir.append(rgb_to_tensor(rgb_r))
                 ip.append(rgb_to_tensor(rgb_p))
+                ifh.append(rgb_to_tensor(rgb_fh))
                 gc.append(torch.from_numpy(g))
                 gp.append(torch.from_numpy(gp_i))
                 ac.append(torch.from_numpy(a))
                 ar.append(torch.from_numpy(extract_artifact_biomarkers_8d(rgb_r)))
                 ap.append(torch.from_numpy(extract_artifact_biomarkers_8d(rgb_p)))
+                afh.append(torch.from_numpy(extract_artifact_biomarkers_8d(rgb_fh)))
 
             d0 = torch.zeros(len(ic), dtype=torch.long, device=device)
-            oc = predict_with_tta(model, torch.stack(ic).to(device), torch.stack(gc).to(device), torch.stack(ac).to(device), d0)
-            or_ = predict_with_tta(model, torch.stack(ir).to(device), torch.stack(gc).to(device), torch.stack(ar).to(device), d0)
+            t_gc = torch.stack(gc).to(device)
+            oc = predict_with_tta(model, torch.stack(ic).to(device), t_gc, torch.stack(ac).to(device), d0)
+            or_ = predict_with_tta(model, torch.stack(ir).to(device), t_gc, torch.stack(ar).to(device), d0)
             op = predict_with_tta(model, torch.stack(ip).to(device), torch.stack(gp).to(device), torch.stack(ap).to(device), d0)
+            ofh = predict_with_tta(model, torch.stack(ifh).to(device), t_gc, torch.stack(afh).to(device), d0)
             s_clean.extend(oc["score_10"].cpu().numpy().tolist())
             s_bone.extend(oc["bone_score_10"].cpu().numpy().tolist())
             s_ret.extend(or_["score_10"].cpu().numpy().tolist())
             s_po.extend(op["score_10"].cpu().numpy().tolist())
+            s_fh.extend(ofh["score_10"].cpu().numpy().tolist())
 
         sc = np.array(s_clean)
         sb = np.array(s_bone)
         sr = np.array(s_ret)
         sp = np.array(s_po)
+        sfh = np.array(s_fh)
         fem = attrs[:, 0] == 1
         heavy_mk = fem & (attrs[:, 1] == 1)
         no_mk = fem & (attrs[:, 1] == 0)
@@ -481,6 +533,9 @@ def evaluate_wild_benchmarks(
             "retouch_signed_shift_10": round(float(np.mean(sr - sc)), 4),
             "pose_occ_mean_abs_drift_10": round(float(np.mean(np.abs(sp - sc))), 4),
             "pose_occ_bounded_0p55_pct": round(float(np.mean(np.abs(sp - sc) <= 0.55) * 100.0), 2),
+            "flash_oil_hair_signed_shift_10": round(float(np.mean(sfh - sc)), 4),
+            "flash_oil_hair_mean_abs_drift_10": round(float(np.mean(np.abs(sfh - sc))), 4),
+            "flash_oil_hair_invariance_0p35_pct": round(float(np.mean(np.abs(sfh - sc) <= 0.35) * 100.0), 2),
         }
 
     # 2. FairFace 七大族裔真实街拍可靠性审计
@@ -488,11 +543,11 @@ def evaluate_wild_benchmarks(
     if os.path.exists(ff_path):
         ff = np.load(ff_path, allow_pickle=True)
         rpaths, geoms, arts, races = ff["rel_paths"], ff["geoms"], ff["arts"], ff["races"]
-        s_clean, s_flip, s_ret, s_po = [], [], [], []
+        s_clean, s_flip, s_ret, s_po, s_fh = [], [], [], [], []
 
         for st in range(0, len(rpaths), 32):
             ed = min(len(rpaths), st + 32)
-            ic, ifl, ir, ip, gc, gfl, gp, ac, ar, ap = [], [], [], [], [], [], [], [], [], []
+            ic, ifl, ir, ip, ifh, gc, gfl, gp, ac, ar, ap, afh = [], [], [], [], [], [], [], [], [], [], [], []
             for idx in range(st, ed):
                 bgr = cv2.imread(os.path.join(data_dir, str(rpaths[idx])))
                 rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
@@ -504,6 +559,8 @@ def evaluate_wild_benchmarks(
 
                 rgb_r, _ = apply_beauty_retouch(rgb, severity=0.82, rng=rng)
                 rgb_p, vm = apply_combined_pose_occlusion(rgb, severity=0.65, rng=rng)
+                rgb_fh_raw, _, _ = apply_flash_oil_and_cheek_hair(rgb, severity=0.78, mode="both", rng=rng)
+                rgb_fh = attenuate_flash_specular_glints(rgb_fh_raw)
                 gp_i = g.copy()
                 gp_i[28] *= float(vm[56:184, 36:112].mean())
                 gp_i[29] *= float(vm[56:184, 112:188].mean())
@@ -512,28 +569,34 @@ def evaluate_wild_benchmarks(
                 ifl.append(rgb_to_tensor(rgb_fl))
                 ir.append(rgb_to_tensor(rgb_r))
                 ip.append(rgb_to_tensor(rgb_p))
+                ifh.append(rgb_to_tensor(rgb_fh))
                 gc.append(torch.from_numpy(g))
                 gfl.append(torch.from_numpy(g_fl))
                 gp.append(torch.from_numpy(gp_i))
                 ac.append(torch.from_numpy(a))
                 ar.append(torch.from_numpy(extract_artifact_biomarkers_8d(rgb_r)))
                 ap.append(torch.from_numpy(extract_artifact_biomarkers_8d(rgb_p)))
+                afh.append(torch.from_numpy(extract_artifact_biomarkers_8d(rgb_fh)))
 
             d0 = torch.zeros(len(ic), dtype=torch.long, device=device)
-            o_raw = predict_with_tta(model, torch.stack(ic).to(device), torch.stack(gc).to(device), torch.stack(ac).to(device), d0, use_tta=False)
+            t_gc = torch.stack(gc).to(device)
+            o_raw = predict_with_tta(model, torch.stack(ic).to(device), t_gc, torch.stack(ac).to(device), d0, use_tta=False)
             o_fl = predict_with_tta(model, torch.stack(ifl).to(device), torch.stack(gfl).to(device), torch.stack(ac).to(device), d0, use_tta=False)
-            oc = predict_with_tta(model, torch.stack(ic).to(device), torch.stack(gc).to(device), torch.stack(ac).to(device), d0, use_tta=True)
-            or_ = predict_with_tta(model, torch.stack(ir).to(device), torch.stack(gc).to(device), torch.stack(ar).to(device), d0, use_tta=True)
+            oc = predict_with_tta(model, torch.stack(ic).to(device), t_gc, torch.stack(ac).to(device), d0, use_tta=True)
+            or_ = predict_with_tta(model, torch.stack(ir).to(device), t_gc, torch.stack(ar).to(device), d0, use_tta=True)
             op = predict_with_tta(model, torch.stack(ip).to(device), torch.stack(gp).to(device), torch.stack(ap).to(device), d0, use_tta=True)
+            ofh = predict_with_tta(model, torch.stack(ifh).to(device), t_gc, torch.stack(afh).to(device), d0, use_tta=True)
 
             s_clean.extend(oc["score_10"].cpu().numpy().tolist())
             s_flip.extend(np.abs(o_raw["score_10"].cpu().numpy() - o_fl["score_10"].cpu().numpy()).tolist())
             s_ret.extend(or_["score_10"].cpu().numpy().tolist())
             s_po.extend(op["score_10"].cpu().numpy().tolist())
+            s_fh.extend(ofh["score_10"].cpu().numpy().tolist())
 
         sc = np.array(s_clean)
         sr = np.array(s_ret)
         sp = np.array(s_po)
+        sfh = np.array(s_fh)
         race_means = {}
         for r_id in sorted(np.unique(races).tolist()):
             m = races == r_id
@@ -549,6 +612,9 @@ def evaluate_wild_benchmarks(
             "retouch_signed_shift_10": round(float(np.mean(sr - sc)), 4),
             "pose_occ_mean_abs_drift_10": round(float(np.mean(np.abs(sp - sc))), 4),
             "pose_occ_bounded_0p55_pct": round(float(np.mean(np.abs(sp - sc) <= 0.55) * 100.0), 2),
+            "flash_oil_hair_signed_shift_10": round(float(np.mean(sfh - sc)), 4),
+            "flash_oil_hair_mean_abs_drift_10": round(float(np.mean(np.abs(sfh - sc))), 4),
+            "flash_oil_hair_invariance_0p35_pct": round(float(np.mean(np.abs(sfh - sc) <= 0.35) * 100.0), 2),
             "across_ethnic_group_means_10": race_means,
             "cross_ethnic_max_gap_10": round(float(max(race_means.values()) - min(race_means.values())), 3) if len(race_means) >= 2 else 0.0,
         }
@@ -560,6 +626,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", default="/content/unibeauty_v3_data")
     parser.add_argument("--out-dir", default="/content/unibeauty_v3_runs")
+    parser.add_argument("--init-ckpt", default="", help="可选：从已有 FP16/FP32 权重热启动执行增量不变性微调")
     parser.add_argument("--phase1-epochs", type=int, default=6)
     parser.add_argument("--phase2-epochs", type=int, default=8)
     parser.add_argument("--batch-size", type=int, default=32)
@@ -633,7 +700,17 @@ def main():
     loader_unlab = DataLoader(ds_unlab, batch_size=args.batch_size // 2, shuffle=True, num_workers=n_workers, pin_memory=True, persistent_workers=True, drop_last=True)
 
     # 3. 初始化模型、EMA Teacher 与分层学习率优化器
-    student = HybridBeautyNet10(pretrained=True).to(device)
+    student = HybridBeautyNet10(pretrained=(not bool(args.init_ckpt))).to(device)
+    init_ref_model = None
+    if args.init_ckpt and os.path.exists(args.init_ckpt):
+        print(f"  -> 正在从已有权重热启动加载: {args.init_ckpt}")
+        ckpt_init = torch.load(args.init_ckpt, map_location=device, weights_only=False)
+        sd_init = {k: (v.float() if v.dtype == torch.float16 else v) for k, v in ckpt_init["state_dict"].items()}
+        student.load_state_dict(sd_init)
+        init_ref_model = copy.deepcopy(student).eval()
+        for p in init_ref_model.parameters():
+            p.requires_grad = False
+
     ema_teacher = copy.deepcopy(student).to(device)
     for p in ema_teacher.parameters():
         p.requires_grad = False
@@ -647,14 +724,14 @@ def main():
         else:
             head_params.append(p)
 
-    total_epochs = args.phase1_epochs + args.phase2_epochs
+    total_epochs = max(1, args.phase1_epochs + args.phase2_epochs)
     optimizer = torch.optim.AdamW(
         [
             {"params": backbone_params, "lr": args.lr * 0.30, "weight_decay": 1e-2},
             {"params": head_params, "lr": args.lr, "weight_decay": 1e-2},
         ]
     )
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=total_epochs, eta_min=1.2e-5)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=total_epochs, eta_min=1.0e-5)
 
     history = []
     baseline_model_copy = None
@@ -716,9 +793,10 @@ def main():
         )
         history.append({"epoch": epoch, "phase": 1, "train_loss": round(loss_meter / max(1, steps), 4), "val": val_res})
 
-    # 冻结保存一份 Phase-1 结束时的传统表观基线副本（用于最终多视角严格对照消融）
-    baseline_model_copy = copy.deepcopy(student).eval()
-    ema_teacher.load_state_dict(student.state_dict())
+    # 冻结保存一份 Phase-1 结束时的传统表观基线副本（若为 --init-ckpt 热启动且跳过 Phase 1，则以微调前的 v3.0 权重作为对照基准）
+    baseline_model_copy = copy.deepcopy(student).eval() if args.phase1_epochs > 0 else init_ref_model
+    if args.phase1_epochs > 0:
+        ema_teacher.load_state_dict(student.state_dict())
 
     # ==================== PHASE 2: 有监督 + 野外无监督 EMA 去偏与稳分 ====================
     print(f"\n--- Phase 2: 有监督 + 野外无监督 EMA 抗美颜过曝 & 抗侧脸遮挡联合训练 ({args.phase2_epochs} Epochs) ---")
@@ -757,7 +835,11 @@ def main():
             sp_art = sup_b["art_po"].to(device, non_blocking=True)
             sp_vm = sup_b["vis_mask"].to(device, non_blocking=True)
 
-            # 2) 无标签野外三视图 (CelebA + FairFace)
+            sfh_img = sup_b["img_fh"].to(device, non_blocking=True)
+            sfh_art = sup_b["art_fh"].to(device, non_blocking=True)
+            sfh_vm = sup_b["fh_vis_mask"].to(device, non_blocking=True)
+
+            # 2) 无标签野外四视图 (CelebA + FairFace: Clean + Retouch + Pose/Occlusion + FlashOil/CheekHair)
             uc_img = unl_b["img_clean"].to(device, non_blocking=True)
             uc_geom = unl_b["geom_clean"].to(device, non_blocking=True)
             uc_art = unl_b["art_clean"].to(device, non_blocking=True)
@@ -771,6 +853,10 @@ def main():
             up_art = unl_b["art_po"].to(device, non_blocking=True)
             up_vm = unl_b["vis_mask"].to(device, non_blocking=True)
 
+            ufh_img = unl_b["img_fh"].to(device, non_blocking=True)
+            ufh_art = unl_b["art_fh"].to(device, non_blocking=True)
+            ufh_vm = unl_b["fh_vis_mask"].to(device, non_blocking=True)
+
             target_prob = gaussian_target_distribution(s10, std10, student.bin_centers)
             sw = compute_extreme_sample_weights(s10)
 
@@ -780,12 +866,14 @@ def main():
                 out_sc = student(sc_img, sc_img, sc_geom, sc_art, dom, grl_lambda=grl_lam)
                 out_sr = student(sr_img, sr_img, sc_geom, sr_art, dom, grl_lambda=grl_lam)
                 out_sp = student(sp_img, sp_img, sp_geom, sp_art, dom, grl_lambda=0.0)
+                out_sfh = student(sfh_img, sfh_img, sc_geom, sfh_art, dom, grl_lambda=0.0)
 
                 sup_main, _ = compute_combo_ldl_loss(out_sc["prob_41"], out_sc["score_10"], target_prob, s10, sw)
                 sup_bone, _ = compute_combo_ldl_loss(out_sc["bone_prob_41"], out_sc["bone_score_10"], target_prob, s10, sw)
 
                 loss_ret_sup = anti_retouch_invariance_loss(out_sc, out_sr, allow_upward_margin=0.0)
                 loss_po_sup = bounded_pose_occlusion_loss(out_sc, out_sp, vis_mask_224=sp_vm, tolerance_10=0.35)
+                loss_fh_sup = flash_hair_invariance_loss(out_sc, out_sfh, vis_mask_224=sfh_vm)
 
                 # 干净图可见性掩码全 1 锚定，防止注意力坍缩
                 ones_16 = torch.ones_like(out_sc["dino_vis"])
@@ -814,9 +902,10 @@ def main():
                 out_uc = student(uc_img, uc_img, uc_geom, uc_art, d_unl, grl_lambda=grl_lam)
                 out_ur = student(ur_img, ur_img, uc_geom, ur_art, d_unl, grl_lambda=grl_lam)
                 out_up = student(up_img, up_img, up_geom, up_art, d_unl, grl_lambda=0.0)
+                out_ufh = student(ufh_img, ufh_img, uc_geom, ufh_art, d_unl, grl_lambda=0.0)
 
                 t_anchor = {"prob_41": t_prob, "score_10": t_score, "bone_score_10": t_bone}
-                # 无监督干净对齐 + 无监督抗美颜防虚高 + 无监督抗侧脸遮挡有界平滑
+                # 无监督干净对齐 + 无监督抗美颜防虚高 + 无监督抗侧脸遮挡有界平滑 + 无监督抗油光斑点&黑发切脸不变性
                 eps = 1e-6
                 unl_clean_kl = torch.sum(
                     t_prob * (torch.log(t_prob.clamp(min=eps)) - torch.log(out_uc["prob_41"].clamp(min=eps))),
@@ -825,10 +914,13 @@ def main():
                 unl_clean_loss = (unl_clean_kl * conf_mask).sum() / conf_mask.sum().clamp(min=1.0)
                 loss_ret_unl = anti_retouch_invariance_loss(t_anchor, out_ur, allow_upward_margin=0.0)
                 loss_po_unl = bounded_pose_occlusion_loss(t_anchor, out_up, vis_mask_224=up_vm, tolerance_10=0.35)
+                loss_fh_unl = flash_hair_invariance_loss(t_anchor, out_ufh, vis_mask_224=ufh_vm)
 
-                # C. GRL 对抗伪影分类损失 + 显式生物标志物诊断头损失
+                # C. GRL 对抗伪影分类损失 + 显式生物标志物诊断头损失（显式教会诊断头：直闪油光+黑发切脸拥有真实毛孔，绝非磨皮美颜！）
                 bs_s, bs_u = sc_img.shape[0], uc_img.shape[0]
                 clean_targets = torch.zeros((bs_s + bs_u, 2), device=device)
+                fh_targets = torch.zeros((bs_s + bs_u, 2), device=device)
+                fh_targets[:, 1] = 0.12  # 仅有极轻微局部点状闪光，磨皮概率严格为 0
                 ret_targets = torch.stack(
                     [torch.cat([sr_sev, ur_sev]), torch.cat([sr_sev, ur_sev]) * 0.9],
                     dim=-1,
@@ -842,22 +934,27 @@ def main():
                 diag_logits = torch.cat([
                     out_sc["diag_art_logits"],
                     out_uc["diag_art_logits"],
+                    out_sfh["diag_art_logits"],
+                    out_ufh["diag_art_logits"],
                     out_sr["diag_art_logits"],
                     out_ur["diag_art_logits"],
                 ], dim=0)
-                art_labels = torch.cat([clean_targets, ret_targets], dim=0)
+                adv_labels = torch.cat([clean_targets, ret_targets], dim=0)
+                diag_labels = torch.cat([clean_targets, fh_targets, ret_targets], dim=0)
 
-                adv_loss = F.binary_cross_entropy_with_logits(adv_logits, art_labels)
-                diag_loss = F.binary_cross_entropy_with_logits(diag_logits, art_labels)
+                adv_loss = F.binary_cross_entropy_with_logits(adv_logits, adv_labels)
+                diag_loss = F.binary_cross_entropy_with_logits(diag_logits, diag_labels)
 
                 loss = (
                     sup_main
                     + 0.40 * sup_bone
                     + 0.55 * loss_ret_sup
                     + 0.55 * loss_po_sup
+                    + 0.65 * loss_fh_sup
                     + 0.40 * unl_clean_loss
                     + 0.45 * loss_ret_unl
                     + 0.45 * loss_po_unl
+                    + 0.55 * loss_fh_unl
                     + 0.20 * adv_loss
                     + 0.20 * diag_loss
                     + vis_clean_reg
@@ -884,14 +981,17 @@ def main():
         ar = val_res["anti_retouch_stress"]
         sp = val_res["side_pose_28deg_stress"]
         oc = val_res["partial_occlusion_stress"]
+        fh = val_res["flash_oil_cheek_hair_stress"]
 
-        # 综合选优指标：兼顾干净正脸高相关性 + 防美颜虚高 + 侧脸与遮挡低跳水
+        # 综合选优指标：兼顾干净正脸高相关性 + 防美颜虚高 + 侧脸遮挡低跳水 + 直闪油光&黑发切脸严格不变性
         comp = (
             ov["pearson_r"] * 10.0
             - ov["mae_10"] * 0.8
             - max(0.0, ar["mean_signed_shift_10"]) * 3.0
             - sp["mean_abs_drift_10"] * 1.2
             - oc["mean_abs_drift_10"] * 1.2
+            - fh["mean_abs_drift_10"] * 1.6
+            - max(0.0, -fh["mean_signed_shift_10"]) * 2.5
         )
         if comp > best_composite_metric:
             best_composite_metric = comp
@@ -900,7 +1000,7 @@ def main():
             torch.save(
                 {
                     "arch": "HybridBeautyNet10",
-                    "version": "3.0.0",
+                    "version": "3.1.0",
                     "scale": "0.0-10.0",
                     "num_bins": NUM_BINS,
                     "dino_name": ema_teacher.dino_name,
@@ -914,8 +1014,9 @@ def main():
 
         print(
             f"[P2 Ep {epoch:02d}] loss={loss_meter/max(1,steps):.4f} | EMA Val r={ov['pearson_r']:.4f} MAE={ov['mae_10']:.3f} | "
-            f"美颜偏移={ar['mean_signed_shift_10']:+.3f}(防涨率{ar['non_inflation_rate_pct']:.1f}%) | "
-            f"侧脸波动={sp['mean_abs_drift_10']:.3f} | 遮挡波动={oc['mean_abs_drift_10']:.3f} ({time.time()-t_ep:.1f}s)"
+            f"美颜={ar['mean_signed_shift_10']:+.3f}(防涨{ar['non_inflation_rate_pct']:.1f}%) | "
+            f"侧脸={sp['mean_abs_drift_10']:.3f} | 遮挡={oc['mean_abs_drift_10']:.3f} | "
+            f"油光碎发偏移={fh['mean_signed_shift_10']:+.3f}(|Δ|={fh['mean_abs_drift_10']:.3f}) ({time.time()-t_ep:.1f}s)"
         )
         history.append({"epoch": epoch, "phase": 2, "train_loss": round(loss_meter / max(1, steps), 4), "val": val_res})
 
@@ -930,26 +1031,32 @@ def main():
     te_arts = scut["arts"][te_idx]
     te_fem = scut["is_female"][te_idx]
 
+    ref_key = (
+        "2_naive_appearance_baseline_ep6"
+        if args.phase1_epochs > 0
+        else "2_prev_v30_before_flash_hair_fix"
+    )
     multi_perspective_scut = {
         "1_pure_bone_geometry_view": evaluate_supervised_and_stress(
             ema_teacher, args.data_dir, te_paths, te_scores, te_geoms, te_arts, te_fem,
             device=device, use_tta=True, use_bone_score=True,
         ),
-        "2_naive_appearance_baseline_ep6": evaluate_supervised_and_stress(
+    }
+    if baseline_model_copy is not None:
+        multi_perspective_scut[ref_key] = evaluate_supervised_and_stress(
             baseline_model_copy, args.data_dir, te_paths, te_scores, te_geoms, te_arts, te_fem,
             device=device, use_tta=True, use_bone_score=False,
-        ),
-        "3_debiased_student_single_view": evaluate_supervised_and_stress(
-            student, args.data_dir, te_paths, te_scores, te_geoms, te_arts, te_fem,
-            device=device, use_tta=False, use_bone_score=False,
-        ),
-        "4_unibeauty_v3_ema_teacher_tta": evaluate_supervised_and_stress(
-            ema_teacher, args.data_dir, te_paths, te_scores, te_geoms, te_arts, te_fem,
-            device=device, use_tta=True, use_bone_score=False,
-        ),
-    }
+        )
+    multi_perspective_scut["3_debiased_student_single_view"] = evaluate_supervised_and_stress(
+        student, args.data_dir, te_paths, te_scores, te_geoms, te_arts, te_fem,
+        device=device, use_tta=False, use_bone_score=False,
+    )
+    multi_perspective_scut["4_unibeauty_v3_ema_teacher_tta"] = evaluate_supervised_and_stress(
+        ema_teacher, args.data_dir, te_paths, te_scores, te_geoms, te_arts, te_fem,
+        device=device, use_tta=True, use_bone_score=False,
+    )
 
-    wild_baseline = evaluate_wild_benchmarks(baseline_model_copy, args.data_dir, device)
+    wild_baseline = evaluate_wild_benchmarks(baseline_model_copy, args.data_dir, device) if baseline_model_copy is not None else {}
     wild_v3_ema = evaluate_wild_benchmarks(ema_teacher, args.data_dir, device)
 
     # 保存 FP16 紧凑生产级权重
@@ -958,7 +1065,7 @@ def main():
     torch.save(
         {
             "arch": "HybridBeautyNet10",
-            "version": "3.0.0",
+            "version": "3.1.0",
             "scale": "0.0-10.0",
             "num_bins": NUM_BINS,
             "dino_name": ema_teacher.dino_name,

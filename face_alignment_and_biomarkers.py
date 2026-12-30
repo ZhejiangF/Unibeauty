@@ -1,14 +1,19 @@
 """
-人脸姿态容忍对齐、3D姿态补偿骨相几何特征（32维）与美颜/过曝/磨皮伪影生物标志物（8维）提取模块。
+人脸姿态容忍抗锯齿对齐、局部闪光油光软抑制、3D姿态补偿骨相几何特征（32维）与去碎发/油光干扰的美颜伪影生物标志物（8维）提取模块。
 
 核心设计目标：
-1. 解决侧脸拍照大幅掉分：放宽正脸死板裁切，支持大角度侧脸（Yaw ±60°）对齐，
+1. 解决高分辨率近景下采样混叠与“油光斑点 + 黑发切脸”误判：
+   - 引入尺度自适应高斯抗锯齿预滤波 + 三次样条重采样 (warp_affine_antialiased)，消除大图缩至 224x224 时的奈奎斯特高频锯齿噪点；
+   - 引入保毛孔的孤立镜面闪光油光软滚降 (attenuate_flash_specular_glints)，仅对局部凸面点状过饱和油光峰值做偏振式柔和回落，不触碰真实毛孔、眼神光及全局冷白皮滤镜；
+   - 在 8 维皮肤伪影标志物计算中通过形态学黑帽 (Black-Hat) 细暗丝检测与局部高光峰值掩码剔除黑发切脸边缘与点状水光，防止将发丝与油光误判为杂乱皮肤瑕疵。
+2. 解决侧脸拍照大幅掉分：放宽正脸死板裁切，支持大角度侧脸（Yaw ±60°）对齐，
    并在计算左右对称度时显式扣除一阶偏航透视缩放项，避免侧脸被误判为“五官不对称”。
-2. 降低过度美颜、皮肤过曝与磨皮偏倚：在脸颊/额头皮肤区与眉眼结构边缘区分别计算高频纹理比、
-   高光过曝截断率、微对比度熵与柔光晕染指数，为模型提供显式去偏信号。
+3. 降低过度美颜、皮肤过曝与磨皮偏倚：在纯净皮肤有效像素区与眉眼结构边缘区分别计算高频纹理比、
+   全局高光过曝截断率、微对比度熵与柔光晕染指数，为模型提供显式去偏信号。
 """
 
 import math
+import os
 from typing import Dict, Optional, Tuple
 
 import cv2
@@ -66,80 +71,234 @@ def estimate_similarity_transform(src_pts: np.ndarray, dst_pts: np.ndarray) -> n
     return T[:2, :].astype(np.float32)
 
 
+def warp_affine_antialiased(rgb: np.ndarray, M: np.ndarray, out_size: int = 224) -> np.ndarray:
+    """
+    保毛孔抗混叠仿射对齐：
+    配合上游 LANCZOS 预缩放到 <=512px 的金字塔采样，仅在极端特写 (scale < 0.72) 时施加极轻度抗混叠预滤波，
+    避免高斯核抹平真实毛孔微纹理而误触发抗磨皮惩罚，同时彻底消除高分辨率图像的下采样锯齿噪点。
+    """
+    scale = float(np.hypot(M[0, 0], M[0, 1]))
+    src = rgb
+    if scale < 0.72:
+        sigma = float(np.clip(0.32 * (1.0 / max(scale, 0.15) - 1.0), 0.25, 1.6))
+        ksize = int(2 * round(2.0 * sigma) + 1)
+        if ksize >= 3:
+            src = cv2.GaussianBlur(rgb, (ksize, ksize), sigmaX=sigma, sigmaY=sigma)
+    return cv2.warpAffine(
+        src,
+        M,
+        (out_size, out_size),
+        flags=cv2.INTER_CUBIC,
+        borderMode=cv2.BORDER_REFLECT_101,
+    )
+
+
+def attenuate_flash_specular_glints(img_rgb_224: np.ndarray) -> np.ndarray:
+    """
+    双尺度保毛孔偏振式直闪油光软滚降（同时覆盖 2px 油光微斑点与 25~35px 苹果肌/T区大片水光反光）：
+    将亮度分解为 L = L_base_mid + L_pore_detail：
+      1) 利用大尺度 (45x45) 与中尺度 (17x17) 双邻域极小基底 L_basal 检测凸面直闪油光凸起 (L - L_basal > 8.0 且 L > 186)；
+      2) 仅当面部基底肤色未处于全局死白过曝 (median_skin_L < 218) 时才激活，绝不替网红全局冷白皮过曝滤镜“洗白”；
+      3) 严格回填真实高频毛孔细节 L_pore_detail（仅削平单像素极端镜面爆点），并完整保护眼神光与唇部中心。
+    """
+    if img_rgb_224.shape[:2] != (224, 224):
+        return img_rgb_224
+
+    lab = cv2.cvtColor(img_rgb_224, cv2.COLOR_RGB2LAB).astype(np.float32)
+    L = lab[:, :, 0]
+    a = lab[:, :, 1]
+    b = lab[:, :, 2]
+
+    # 检测整脸皮肤基底中位亮度：若整脸已被美颜拉成冷白死白过曝 (>=218)，则不予滚降，交由去偏模块严查
+    skin_probe = (
+        (a >= 130.0) & (a <= 165.0) &
+        (b >= 127.0) & (b <= 168.0) &
+        (L >= 80.0)
+    )
+    face_skin_box = np.zeros((224, 224), dtype=bool)
+    face_skin_box[38:195, 38:186] = True
+    probe_pixels = L[skin_probe & face_skin_box]
+    if probe_pixels.size < 120 or float(np.median(probe_pixels)) >= 218.0:
+        return img_rgb_224
+
+    # 分离高频毛孔微纹理 (5x5) 与中大尺度基底肤色 (17x17 & 45x45)
+    L_smooth5 = cv2.GaussianBlur(L, (5, 5), 1.0)
+    L_pore = L - L_smooth5
+    L_bg17 = cv2.GaussianBlur(L, (17, 17), 4.5)
+    L_bg45 = cv2.GaussianBlur(L, (45, 45), 12.5)
+    L_basal = np.minimum(L_bg17, L_bg45)
+
+    a_bg = cv2.GaussianBlur(a, (25, 25), 6.5)
+    b_bg = cv2.GaussianBlur(b, (25, 25), 6.5)
+
+    prom = L - L_basal
+    chroma = np.hypot(a - 128.0, b - 128.0)
+
+    skin_surround = (
+        (a_bg >= 130.0) & (a_bg <= 163.0) &
+        (b_bg >= 128.0) & (b_bg <= 167.0) &
+        (L_basal >= 90.0) & (L_basal <= 216.0)
+    ).astype(np.float32)
+    skin_surround = cv2.GaussianBlur(skin_surround, (9, 9), 2.2)
+
+    # 严格保护双眼框（眼神光）与唇齿区
+    protect = np.ones((224, 224), dtype=np.float32)
+    protect[68:103, 46:178] = 0.0
+    protect[148:184, 80:144] = 0.0
+    protect = cv2.GaussianBlur(protect, (7, 7), 1.8)
+
+    glint_w = (
+        np.clip((prom - 8.0) / 22.0, 0.0, 1.0)
+        * np.clip((L - 186.0) / 36.0, 0.0, 1.0)
+        * np.clip((32.0 - chroma) / 18.0, 0.0, 1.0)
+        * skin_surround
+        * protect
+    )
+    if float(glint_w.max()) < 0.02:
+        return img_rgb_224
+
+    glint_w = cv2.GaussianBlur(glint_w, (5, 5), 1.1)
+    # 压平大中尺度油光鼓包，同时回填真实毛孔微起伏（仅钳制 >6.0 的极端点状镜面爆点颗粒）
+    L_mid_rolled = L_smooth5 - 0.58 * glint_w * np.maximum(0.0, L_smooth5 - (L_basal + 6.5))
+    L_pore_clean = np.where(glint_w > 0.25, np.clip(L_pore, -10.0, 4.5), L_pore)
+    lab[:, :, 0] = L_mid_rolled + L_pore_clean
+    lab[:, :, 1] = a * (1.0 - 0.55 * glint_w) + a_bg * (0.55 * glint_w)
+    lab[:, :, 2] = b * (1.0 - 0.55 * glint_w) + b_bg * (0.55 * glint_w)
+    lab_u8 = np.clip(lab, 0.0, 255.0).round().astype(np.uint8)
+    return cv2.cvtColor(lab_u8, cv2.COLOR_LAB2RGB)
+
+
+def _compute_clean_skin_roi_mask(
+    gray: np.ndarray,
+    ycrcb: np.ndarray,
+    L_norm: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    在 224x224 对齐图上提取剔除了“黑发切脸细丝”与“孤立闪光油光斑点”的纯净皮肤有效掩码：
+    返回:
+      - valid_skin_mask (224, 224) bool：既非黑发/暗色遮挡边缘，也非孤立镜面闪光点的真实皮肤像素；
+      - non_hair_skin_mask (224, 224) bool：仅剔除黑发/暗物遮挡（用于评估全局高光过曝比例）。
+    """
+    Cr = ycrcb[:, :, 1]
+    Cb = ycrcb[:, :, 2]
+
+    # 形态学黑帽算子专门捕获横切亮肤色的 1~5px 深色细发丝（即使亚像素混合后灰度仍达 0.45 也能检出）
+    k_bh = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    blackhat = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, k_bh)
+
+    is_hair_or_non_skin = (
+        (gray < 0.30)
+        | (blackhat > 0.065)
+        | (Cr < 127.0) | (Cr > 182.0)
+        | (Cb < 73.0) | (Cb > 135.0)
+    ).astype(np.uint8)
+
+    # 膨胀 3x3 以彻底剥离黑发切过脸颊两侧的陡峭梯度过渡带
+    k3 = np.ones((3, 3), np.uint8)
+    hair_dilated = cv2.dilate(is_hair_or_non_skin, k3, iterations=1) > 0
+    non_hair_skin = ~hair_dilated
+
+    # 区分局部点状闪光油光斑点 (L_norm 显著高于局部邻域，且邻域未整体死白过曝) 与整脸冷白皮过曝
+    L_bg = cv2.GaussianBlur(L_norm, (17, 17), 4.5)
+    is_local_glint = (
+        ((L_norm - L_bg) > 0.042)
+        & (L_norm > 0.80)
+        & (L_bg < 0.87)
+    ).astype(np.uint8)
+    glint_dilated = cv2.dilate(is_local_glint, k3, iterations=1) > 0
+
+    valid_skin = non_hair_skin & (~glint_dilated)
+    return valid_skin, non_hair_skin
+
+
 def extract_artifact_biomarkers_8d(img_rgb_224: np.ndarray) -> np.ndarray:
     """
-    提取 8 维无监督皮肤美颜/磨皮/过曝/柔光伪影指标（均归一化至 [0, 1] 附近）：
-      0: pore_to_edge_ratio   - 脸颊皮肤高频拉普拉斯能量 / 眉眼结构梯度比（越低说明越可能被强行磨皮）
-      1: skin_micro_entropy   - 皮肤微纹理局部标准差均值（磨皮塑料感检测）
-      2: overexp_clip_ratio   - 皮肤区高光过曝比例 (L* > 90 或 RGB > 240)
-      3: skin_lum_mean        - 皮肤区平均亮度 (冷白皮/强补光提亮水平)
-      4: skin_lum_std         - 皮肤区明暗立体对比度（平光/过曝会压扁立体度）
+    提取 8 维无监督皮肤美颜/磨皮/过曝/柔光伪影指标（已对黑发切脸与局部闪光油光点去敏）：
+      0: pore_to_edge_ratio   - 纯净脸颊额头皮肤高频能量 / 眉眼结构梯度比（越低说明越可能被强行磨皮）
+      1: skin_micro_entropy   - 纯净皮肤微纹理局部标准差（剔除发丝边缘与油光点干扰后的磨皮塑料感检测）
+      2: overexp_clip_ratio   - 皮肤区大面积高光过曝比例（区分整脸冷白皮过曝与局部微小油光点）
+      3: skin_lum_mean        - 纯净皮肤区平均亮度 (冷白皮/强补光提亮水平)
+      4: skin_lum_std         - 纯净皮肤区明暗立体对比度（平光/过曝会压扁立体度，且不被黑发拉爆方差）
       5: halo_bloom_index     - 柔光滤镜光晕指数（高斯中频差比值）
       6: chroma_vividness     - 唇颊色彩饱和度异常增幅
       7: global_sharpness     - 全局清晰度（区分对焦模糊与局部选择性美颜磨皮）
     """
     if img_rgb_224.shape[0] != 224 or img_rgb_224.shape[1] != 224:
-        img = cv2.resize(img_rgb_224, (224, 224), interpolation=cv2.INTER_LINEAR)
+        interp = cv2.INTER_AREA if img_rgb_224.shape[0] > 224 else cv2.INTER_CUBIC
+        img = cv2.resize(img_rgb_224, (224, 224), interpolation=interp)
     else:
         img = img_rgb_224
 
     img_f = img.astype(np.float32) / 255.0
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
+    ycrcb = cv2.cvtColor(img, cv2.COLOR_RGB2YCrCb).astype(np.float32)
     lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB).astype(np.float32)
-    L_norm = lab[:, :, 0] / 255.0  # OpenCV uint8 LAB 中 L 范围为 [0, 255]
+    L_norm = lab[:, :, 0] / 255.0
     ab_chroma = np.hypot(lab[:, :, 1] - 128.0, lab[:, :, 2] - 128.0) / 128.0
 
-    # 对齐后的固定解剖学 ROI：左右脸颊 + 额头中下部（皮肤区），以及双眼眉区（结构边缘区）
-    cheek_l = gray[108:152, 46:82]
-    cheek_r = gray[108:152, 142:178]
-    forehead = gray[42:68, 84:140]
+    valid_skin, non_hair_skin = _compute_clean_skin_roi_mask(gray, ycrcb, L_norm)
+
+    # 固定解剖学皮肤 ROI 掩码（左右脸颊 + 额头中下部）
+    roi_mask = np.zeros((224, 224), dtype=bool)
+    roi_mask[108:152, 46:82] = True
+    roi_mask[108:152, 142:178] = True
+    roi_mask[42:68, 84:140] = True
+
+    clean_roi = roi_mask & valid_skin
+    if int(clean_roi.sum()) < 80:
+        clean_roi = roi_mask & non_hair_skin
+    if int(clean_roi.sum()) < 60:
+        clean_roi = roi_mask
+
+    non_hair_roi = roi_mask & non_hair_skin
+    if int(non_hair_roi.sum()) < 60:
+        non_hair_roi = roi_mask
+
     eye_band = gray[72:102, 54:170]
 
-    # 高频微纹理（原始减去 3x3 高斯平滑）
+    # 高频微纹理（仅在剔除了黑发细丝边缘与闪光油光尖峰的纯净皮肤像素上统计）
     high_pass = np.abs(gray - cv2.GaussianBlur(gray, (5, 5), 1.0))
-    hp_skin = float(
-        0.4 * high_pass[108:152, 46:82].mean()
-        + 0.4 * high_pass[108:152, 142:178].mean()
-        + 0.2 * high_pass[42:68, 84:140].mean()
-    )
+    hp_vals = high_pass[clean_roi]
+    hp_skin = float(np.mean(hp_vals))
+
     gx = cv2.Sobel(eye_band, cv2.CV_32F, 1, 0, ksize=3)
     gy = cv2.Sobel(eye_band, cv2.CV_32F, 0, 1, ksize=3)
     edge_eye = float(np.mean(np.hypot(gx, gy))) + 1e-4
 
-    # 1. 皮肤毛孔高频与五官锐度比（美颜磨皮会专杀 hp_skin 但保留甚至锐化 edge_eye）
+    # 1. 皮肤毛孔高频与五官锐度比
     pore_to_edge = float(np.clip((hp_skin / edge_eye) * 4.5, 0.0, 1.5))
 
-    # 2. 皮肤微对比度局部波动
-    skin_concat = np.concatenate([cheek_l.ravel(), cheek_r.ravel(), forehead.ravel()])
-    hp_concat = np.concatenate([
-        high_pass[108:152, 46:82].ravel(),
-        high_pass[108:152, 142:178].ravel(),
-        high_pass[42:68, 84:140].ravel(),
-    ])
-    skin_micro_entropy = float(np.clip(np.std(hp_concat) * 28.0, 0.0, 1.5))
+    # 2. 纯净皮肤微对比度局部波动
+    skin_micro_entropy = float(np.clip(np.std(hp_vals) * 28.0, 0.0, 1.5))
 
-    # 3. 皮肤区过曝高光比例
-    L_skin = np.concatenate([
-        L_norm[108:152, 46:82].ravel(),
-        L_norm[108:152, 142:178].ravel(),
-        L_norm[42:68, 84:140].ravel(),
-    ])
-    rgb_max_skin = np.max(img_f[108:152, 46:178, :], axis=-1)
-    overexp_ratio = float(np.clip(0.5 * np.mean(L_skin > 0.88) + 0.5 * np.mean(rgb_max_skin > 0.94), 0.0, 1.0))
+    # 3. 皮肤区大面积过曝高光比例（若整脸皮肤中位数亮度正常 < 0.80，则对小面积点状闪光油光做平滑折减）
+    L_clean = L_norm[clean_roi]
+    L_nh = L_norm[non_hair_roi]
+    rgb_max_nh = np.max(img_f, axis=-1)[non_hair_roi]
+    raw_overexp = 0.5 * float(np.mean(L_nh > 0.88)) + 0.5 * float(np.mean(rgb_max_nh > 0.94))
+    median_skin_L = float(np.median(L_nh))
+    if median_skin_L < 0.80 and raw_overexp < 0.22:
+        # 典型直闪点状水光/油光：周围基底肤色正常且高光占比小，折减点状高光误报
+        raw_overexp *= 0.35
+    overexp_ratio = float(np.clip(raw_overexp, 0.0, 1.0))
 
-    # 4 & 5. 皮肤亮度均值与明暗立体感标准差
-    skin_lum_mean = float(np.clip(np.mean(L_skin), 0.0, 1.0))
-    skin_lum_std = float(np.clip(np.std(L_skin) * 4.0, 0.0, 1.5))
+    # 4 & 5. 纯净皮肤亮度均值与明暗立体感标准差
+    skin_lum_mean = float(np.clip(np.mean(L_clean), 0.0, 1.0))
+    skin_lum_std = float(np.clip(np.std(L_clean) * 4.0, 0.0, 1.5))
 
     # 6. 柔光/朦胧光晕指数
     blur_mid = cv2.GaussianBlur(gray, (15, 15), 4.0)
     blur_wide = cv2.GaussianBlur(gray, (31, 31), 9.0)
-    mid_band = float(np.mean(np.abs(blur_mid - blur_wide))) + 1e-4
+    mid_band = float(np.mean(np.abs(blur_mid - blur_wide)[clean_roi])) + 1e-4
     halo_bloom = float(np.clip(mid_band / (hp_skin + 0.008) * 0.25, 0.0, 1.5))
 
-    # 7. 唇颊色彩饱和度增幅
+    # 7. 唇颊色彩饱和度增幅（脸颊同样采用剔除黑发后的纯净皮肤区）
     lip_chroma = float(np.mean(ab_chroma[152:180, 84:140]))
-    cheek_chroma = float(0.5 * np.mean(ab_chroma[108:152, 46:82]) + 0.5 * np.mean(ab_chroma[108:152, 142:178]))
+    cheek_mask = np.zeros((224, 224), dtype=bool)
+    cheek_mask[108:152, 46:82] = True
+    cheek_mask[108:152, 142:178] = True
+    cheek_clean = cheek_mask & valid_skin
+    cheek_chroma = float(np.mean(ab_chroma[cheek_clean])) if int(cheek_clean.sum()) >= 30 else float(np.mean(ab_chroma[cheek_mask]))
     chroma_vividness = float(np.clip(1.6 * lip_chroma + 1.2 * cheek_chroma, 0.0, 1.5))
 
     # 8. 全局清晰度（拉普拉斯方差对数映射）
@@ -267,6 +426,15 @@ class PoseAwareFaceProcessor:
                 rgb = rgb[:, :, :3]
 
         H, W = rgb.shape[:2]
+        # 对超清大图 (>540px) 先用高质量 LANCZOS 金字塔抗锯齿预缩放至长边 512px：
+        # 既匹配 YuNet/MediaPipe 最佳关键点检测尺度，又在保留真实皮肤微毛孔的前提下彻底消除直采混叠噪点
+        if max(H, W) > 540:
+            scale_pre = 512.0 / float(max(H, W))
+            new_w = max(64, int(round(W * scale_pre)))
+            new_h = max(64, int(round(H * scale_pre)))
+            rgb = np.array(Image.fromarray(rgb).resize((new_w, new_h), Image.Resampling.LANCZOS))
+            H, W = rgb.shape[:2]
+
         pts_3d = None
         if self._mp_mesh is not None:
             try:
@@ -302,6 +470,8 @@ class PoseAwareFaceProcessor:
         else:
             aligned_224, geom_32d, meta = self._fallback_align_and_measure(rgb)
 
+        # 对孤立点状闪光灯油光尖峰执行保毛孔偏振式软滚降（不削弱全局过曝滤镜与真实毛孔）
+        aligned_224 = attenuate_flash_specular_glints(aligned_224)
         artifact_8d = extract_artifact_biomarkers_8d(aligned_224)
         if out_size != 224:
             aligned_out = cv2.resize(aligned_224, (out_size, out_size), interpolation=cv2.INTER_AREA if out_size < 224 else cv2.INTER_CUBIC)
@@ -320,9 +490,7 @@ class PoseAwareFaceProcessor:
 
         src_5pt = np.stack([left_eye, right_eye, nose_tip, mouth_l, mouth_r], axis=0).astype(np.float32)
         M = estimate_similarity_transform(src_5pt, TEMPLATE_5PT_224)
-        aligned_224 = cv2.warpAffine(
-            rgb, M, (224, 224), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101
-        )
+        aligned_224 = warp_affine_antialiased(rgb, M, out_size=224)
 
         # 估计三维姿态角 (Yaw, Pitch, Roll)
         dx_eye = float(right_eye[0] - left_eye[0])
@@ -515,9 +683,7 @@ class PoseAwareFaceProcessor:
 
                         src_5pt = np.stack([e_left, e_right, nose, m_left, m_right], axis=0)
                         M = estimate_similarity_transform(src_5pt, TEMPLATE_5PT_224)
-                        aligned_224 = cv2.warpAffine(
-                            rgb, M, (224, 224), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101
-                        )
+                        aligned_224 = warp_affine_antialiased(rgb, M, out_size=224)
 
                         dx_eye = float(e_right[0] - e_left[0])
                         dy_eye = float(e_right[1] - e_left[1])
@@ -615,7 +781,8 @@ class PoseAwareFaceProcessor:
 
         x1, y1, x2, y2 = crop_box
         patch = rgb[y1:max(y1 + 2, y2), x1:max(x1 + 2, x2)]
-        aligned_224 = cv2.resize(patch, (224, 224), interpolation=cv2.INTER_LINEAR)
+        interp_fb = cv2.INTER_AREA if min(patch.shape[0], patch.shape[1]) > 240 else cv2.INTER_CUBIC
+        aligned_224 = cv2.resize(patch, (224, 224), interpolation=interp_fb)
         vis_feats = self._estimate_region_visibility(aligned_224, 0.0)
 
         # 中性群体先验几何向量 + mesh_detected=0.0 标志，让网络自动提高视觉注意力权重且不崩盘
@@ -638,5 +805,3 @@ class PoseAwareFaceProcessor:
             "roll_deg": 0.0,
         }
 
-
-import os

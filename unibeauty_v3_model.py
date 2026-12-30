@@ -411,3 +411,35 @@ def bounded_pose_occlusion_loss(
         )
 
     return tube_loss + soft_js + vis_sup_loss
+
+
+def flash_hair_invariance_loss(
+    clean_out: Dict[str, torch.Tensor],
+    fh_out: Dict[str, torch.Tensor],
+    vis_mask_224: Optional[torch.Tensor] = None,
+) -> torch.Tensor:
+    """
+    抗媒体直闪油光斑点 + 黑发切脸严格不变性损失：
+    1. 概率分布与期望分双向锚定干净原图（直闪油光反光点与垂落切脸黑发属于瞬态打光/发型干扰，绝非皮肤杂乱瑕疵）；
+    2. 非对称防误杀惩罚：若施加“油光斑点 + 黑发切脸”后分数低于干净原图 (s_fh < s_clean)，施加高权重二次惩罚，根治生图掉分；
+    3. 空间可见性门控监督：引导 DINOv2 与 ConvNeXt 可见性注意力自动抑制被黑发丝切过的局部 Patch。
+    """
+    p_clean = clean_out["prob_41"].detach()
+    s_clean = clean_out["score_10"].detach()
+    b_clean = clean_out["bone_score_10"].detach()
+
+    js_loss = js_divergence(p_clean, fh_out["prob_41"]).mean() * 1.25
+    sym_l1 = F.smooth_l1_loss(fh_out["score_10"], s_clean, beta=0.12) * 1.20
+    unfair_drop = F.relu(s_clean - fh_out["score_10"] - 0.03)
+    anti_drop_loss = torch.mean(unfair_drop ** 2) * 3.80
+    bone_cons = F.mse_loss(fh_out["bone_score_10"], b_clean) * 0.50
+
+    vis_sup_loss = torch.tensor(0.0, device=s_clean.device)
+    if vis_mask_224 is not None:
+        m_16 = F.adaptive_avg_pool2d(vis_mask_224.unsqueeze(1), (16, 16)).flatten(1)
+        m_14 = F.adaptive_avg_pool2d(vis_mask_224.unsqueeze(1), (14, 14)).flatten(1)
+        vis_sup_loss = 0.30 * (
+            F.mse_loss(fh_out["dino_vis"], m_16) + F.mse_loss(fh_out["conv_vis"], m_14)
+        )
+
+    return js_loss + sym_l1 + anti_drop_loss + bone_cons + vis_sup_loss
