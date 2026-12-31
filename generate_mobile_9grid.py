@@ -1,5 +1,5 @@
 """
-生成适配手机竖屏浏览 (9:16 标准比例, 1200x2134 高清视网膜分辨率) 的 UniBeauty v3.1 (0-9分均匀分布颜值九宫格) 单张整图。
+生成适配手机竖屏浏览 (9:16 标准比例, 1200x2134 高清视网膜分辨率) 的 UniBeauty v3.2 (0-9分均匀分布颜值九宫格) 单张整图。
 
 设计要点：
 1. 严格 9:16 手机全屏竖屏构图 (1200 x 2134 px)，在主流智能手机屏幕上无需横向缩放即可一屏清晰阅读；
@@ -11,9 +11,12 @@
 import io
 import json
 import os
+import re
 import shutil
+import subprocess
+import tempfile
 import urllib.request
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -24,24 +27,57 @@ from inference_v3 import UniBeautyV3Predictor
 from train_and_eval_v3 import predict_with_tta, rgb_to_tensor
 
 
-def download_pil(url: str, timeout: int = 12) -> Image.Image:
-    req = urllib.request.Request(url, headers={"User-Agent": "UniBeautyMobile9Grid/3.1"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return Image.open(io.BytesIO(r.read())).convert("RGB")
+def download_pil(url: str, timeout: int = 12, wiki_cache_key: Optional[str] = None) -> Image.Image:
+    if wiki_cache_key:
+        wc_p = os.path.join(tempfile.gettempdir(), "unibeauty_wiki_cache_v32", f"{wiki_cache_key}.img")
+        if os.path.exists(wc_p) and os.path.getsize(wc_p) > 1200:
+            return Image.open(wc_p).convert("RGB")
+    clean_u = url.split("?")[0] if "wikimedia.org/" in url else url
+    cands = [clean_u]
+    if "://upload.wikimedia.org/" in clean_u and "/thumb/" in clean_u:
+        clean_u = clean_u.replace("://upload.wikimedia.org/", "://thumb.wikimedia.org/")
+        cands = [clean_u]
+    if "://thumb.wikimedia.org/" in clean_u and "/thumb/" in clean_u:
+        cands = [clean_u]
+        for w in (500, 330, 250):
+            u_alt = re.sub(r"/\d+px-", f"/{w}px-", clean_u)
+            if u_alt not in cands:
+                cands.append(u_alt)
+    else:
+        m = re.match(r"^https?://upload\.wikimedia\.org/wikipedia/([^/]+)/([0-9a-f])/([0-9a-f]{2})/([^/?#]+)$", clean_u)
+        if m:
+            proj, h1, h2, fname = m.group(1), m.group(2), m.group(3), m.group(4)
+            cands = [f"https://thumb.wikimedia.org/wikipedia/{proj}/thumb/{h1}/{h2}/{fname}/{w}px-{fname}" for w in (960, 500, 330, 250)]
+    for cu in cands:
+        proc = subprocess.run(
+            ["curl.exe", "-4", "-s", "--fail", "--max-time", str(timeout), "-A", "UniBeautyMobile9Grid/3.2", cu],
+            capture_output=True,
+            timeout=timeout + 3,
+        )
+        if proc.returncode == 0 and proc.stdout:
+            return Image.open(io.BytesIO(proc.stdout)).convert("RGB")
+    raise RuntimeError(f"Failed to download {url}")
 
 
 def fetch_fairface_val_row(row_idx: int, cache_dir: str) -> Image.Image:
     os.makedirs(cache_dir, exist_ok=True)
-    cp = os.path.join(cache_dir, f"ff_row_{row_idx}.jpg")
+    cp = os.path.join(cache_dir, f"ff125_row_{row_idx}.jpg")
     if os.path.exists(cp):
+        return Image.open(cp).convert("RGB")
+    tp = os.path.join(tempfile.gettempdir(), "unibeauty_ff_val_cache_v32", f"ff125_val_{row_idx:05d}.jpg")
+    if os.path.exists(tp) and os.path.getsize(tp) > 800:
+        shutil.copyfile(tp, cp)
         return Image.open(cp).convert("RGB")
     api_url = (
         f"https://datasets-server.huggingface.co/rows?"
-        f"dataset=HuggingFaceM4%2FFairFace&config=0.25&split=validation&offset={row_idx}&length=1"
+        f"dataset=HuggingFaceM4%2FFairFace&config=1.25&split=validation&offset={row_idx}&length=1"
     )
-    req = urllib.request.Request(api_url, headers={"User-Agent": "UniBeautyMobile9Grid/3.1"})
-    with urllib.request.urlopen(req, timeout=10) as r:
-        js = json.loads(r.read().decode("utf-8"))
+    proc = subprocess.run(
+        ["curl.exe", "-4", "-s", "-L", "--fail", "--max-time", "12", "-A", "UniBeautyMobile9Grid/3.2", api_url],
+        capture_output=True,
+        timeout=15,
+    )
+    js = json.loads(proc.stdout.decode("utf-8"))
     im_src = js["rows"][0]["row"]["image"]["src"]
     im = download_pil(im_src, timeout=10)
     im.save(cp, quality=95)
@@ -171,55 +207,59 @@ def main():
         {
             "badge": "④ 3.6–4.4分档",
             "tier_desc": "普通路人日常生图",
-            "title": "公开网页人像 #0439",
+            "title": "公开网页人像 #3345",
             "sub": "YFCC100M 日常人像",
             "source_type": "fairface_val",
-            "row_idx": 439,
+            "row_idx": 3345,
             "accent": (245, 158, 11),   # Amber
         },
         {
             "badge": "⑤ 4.5–5.1分档",
             "tier_desc": "温和端正邻家日常",
-            "title": "公开网页人像 #2021",
+            "title": "公开网页人像 #4432",
             "sub": "YFCC100M 自然人像",
             "source_type": "fairface_val",
-            "row_idx": 2021,
+            "row_idx": 4432,
             "accent": (234, 179, 8),    # Gold
         },
         {
             "badge": "⑥ 5.2–5.9分档",
             "tier_desc": "大众中上端正基准",
-            "title": "朴恩斌 Park Eun-bin",
+            "title": "孙艺珍 Son Ye-jin",
             "sub": "韩国演员 · 活动生图",
             "source_type": "url",
-            "url": "https://upload.wikimedia.org/wikipedia/commons/d/db/Park_Eun-bin_in_July_2025.png",
+            "wiki_cache_key": "Son_Ye-jin",
+            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Son_Ye-jin_in_May_2026.png/500px-Son_Ye-jin_in_May_2026.png",
             "accent": (56, 189, 248),   # Sky Cyan
         },
         {
             "badge": "⑦ 6.0–6.6分档",
             "tier_desc": "清秀自然气质上镜",
-            "title": "新垣结衣 Yui Aragaki",
-            "sub": "日本演员 · 红毯肖像",
+            "title": "西野七濑 Nanase Nishino",
+            "sub": "日本歌星/演员 · 活动肖像",
             "source_type": "url",
-            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Aragaki_Yui_from_%22%28Ab%29normal_Desire%22_at_Red_Carpet_of_the_Tokyo_International_Film_Festival_2023_%2853348431124%29.jpg/960px-Aragaki_Yui_from_%22%28Ab%29normal_Desire%22_at_Red_Carpet_of_the_Tokyo_International_Film_Festival_2023_%2853348431124%29.jpg",
+            "wiki_cache_key": "Nanase_Nishino",
+            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/2016.12.10_%E4%B9%83%E6%9C%A8%E5%9D%8246_-_%E8%A5%BF%E9%87%8E%E4%B8%83%E7%80%AC%E3%80%81%E5%8F%B0%E5%8C%97%E6%9D%BE%E5%B1%B1%E7%A9%BA%E6%B8%AF%E3%81%AB%E3%81%A6_%28cropped%29.jpg/500px-2016.12.10_%E4%B9%83%E6%9C%A8%E5%9D%8246_-_%E8%A5%BF%E9%87%8E%E4%B8%83%E7%80%AC%E3%80%81%E5%8F%B0%E5%8C%97%E6%9D%BE%E5%B1%B1%E7%A9%BA%E6%B8%AF%E3%81%AB%E3%81%A6_%28cropped%29.jpg",
             "accent": (16, 185, 129),   # Emerald
         },
         {
             "badge": "⑧ 6.7–7.3分档",
             "tier_desc": "精致明星高分标杆",
-            "title": "朴敏英 Park Min-young",
-            "sub": "韩国演员 · 发布会肖像",
+            "title": "有村架纯 Kasumi Arimura",
+            "sub": "日本演员 · 釜山电影节肖像",
             "source_type": "url",
-            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/20250625_Park_Min-young_TAG_Heuer_PhotoCall.jpg/960px-20250625_Park_Min-young_TAG_Heuer_PhotoCall.jpg",
+            "wiki_cache_key": "Kasumi_Arimura",
+            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Kentaro_Sakaguchi_%26_Kasumi_Arimura_at_2024_the_Busan_International_Film_Festival_%28BIFF%29_12.jpg/500px-Kentaro_Sakaguchi_%26_Kasumi_Arimura_at_2024_the_Busan_International_Film_Festival_%28BIFF%29_12.jpg",
             "accent": (168, 85, 247),   # Violet
         },
         {
             "badge": "⑨ 7.4–9.0分档",
             "tier_desc": "骨相皮相顶峰神颜",
-            "title": "刘仁娜 Yoo In-na",
-            "sub": "韩国演员 · 去滤镜上限区",
+            "title": "宫胁咲良 Sakura Miyawaki",
+            "sub": "日本歌星 · 去滤镜上限区",
             "source_type": "url",
-            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Yoo_In-na_for_Marie_Claire_Korea_X_Didier_Dubot_on_07032023_%282%29.png/960px-Yoo_In-na_for_Marie_Claire_Korea_X_Didier_Dubot_on_07032023_%282%29.png",
+            "wiki_cache_key": "Sakura_Miyawaki",
+            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/20260110_Le_Sserafim%27s_Sakura_Miyawaki_01.png/500px-20260110_Le_Sserafim%27s_Sakura_Miyawaki_01.png",
             "accent": (244, 114, 182),  # Rose Pink-Gold
         },
     ]
@@ -270,7 +310,7 @@ def main():
             elif sp["source_type"] == "fairface_val":
                 pil_im = fetch_fairface_val_row(sp["row_idx"], scratch_cache)
             else:
-                pil_im = download_pil(sp["url"], timeout=15)
+                pil_im = download_pil(sp["url"], timeout=15, wiki_cache_key=sp.get("wiki_cache_key"))
 
             al_224, g32, a8, meta = predictor.processor.process(pil_im, out_size=224)
             out = predict_with_tta(
@@ -318,7 +358,7 @@ def main():
     pill_w, pill_h = 440, 32
     px0 = (W - pill_w) // 2
     draw.rounded_rectangle((px0, 26, px0 + pill_w, 26 + pill_h), radius=16, fill=(30, 41, 59, 210), outline=(56, 189, 248, 120), width=1)
-    tag_txt = "UNIBEAUTY V3.1  ·  0–10 统一去偏美学标尺"
+    tag_txt = "UNIBEAUTY V3.2  ·  0–10 统一去偏美学标尺"
     tb = draw.textbbox((0, 0), tag_txt, font=f_tag)
     draw.text(((W - (tb[2] - tb[0])) // 2, 26 + 5), tag_txt, fill=(125, 211, 252, 255), font=f_tag)
 

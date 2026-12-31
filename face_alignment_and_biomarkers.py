@@ -168,6 +168,126 @@ def attenuate_flash_specular_glints(img_rgb_224: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(lab_u8, cv2.COLOR_LAB2RGB)
 
 
+def normalize_press_optics_224(img_rgb_224: np.ndarray) -> np.ndarray:
+    """
+    媒体单反生图光学带宽与暗场曝光自适应校准（消除 SCUT 柔和棚拍域与新闻特写生图域之间的传感器偏差）：
+      1) 超高频单反锐化/背景 LED 摩尔纹软收敛：SCUT-FBP5500 棚拍拉普拉斯方差约 45~165，
+         而部分媒体特写或背景屏幕网格高达 300~1000，仅对 >185 的超高频传感器颗粒做保边微收敛，保留真实毛孔；
+      2) 清晰暗场环境光自适应提亮：当人像清晰对焦 (lap_var >= 45) 但处于室内/红毯背光暗场 (皮肤中位 L in [75, 132]) 时，
+         模拟相机点测光做温和中灰 Gamma 补偿（严禁对失焦模糊黑图 lap_var < 45 提亮，亦不触碰正常曝光与过曝滤镜图）。
+    """
+    if img_rgb_224.shape[:2] != (224, 224):
+        return img_rgb_224
+
+    out = img_rgb_224
+    gray_face = cv2.cvtColor(out[36:196, 40:184], cv2.COLOR_RGB2GRAY)
+    lap_var = float(cv2.Laplacian(gray_face, cv2.CV_32F).var())
+
+    if lap_var > 185.0:
+        w_degrain = float(np.clip((lap_var - 185.0) / 480.0, 0.0, 0.56))
+        soft = cv2.GaussianBlur(out, (3, 3), sigmaX=0.68, sigmaY=0.68)
+        out = np.clip(out.astype(np.float32) * (1.0 - w_degrain) + soft.astype(np.float32) * w_degrain, 0.0, 255.0).round().astype(np.uint8)
+        gray_face = cv2.cvtColor(out[36:196, 40:184], cv2.COLOR_RGB2GRAY)
+        lap_var = float(cv2.Laplacian(gray_face, cv2.CV_32F).var())
+
+    if lap_var >= 45.0:
+        lab = cv2.cvtColor(out, cv2.COLOR_RGB2LAB).astype(np.float32)
+        L = lab[:, :, 0]
+        a = lab[:, :, 1]
+        b = lab[:, :, 2]
+        skin_m = (a >= 130.0) & (a <= 165.0) & (b >= 127.0) & (b <= 168.0) & (L >= 45.0)
+        box_m = np.zeros((224, 224), dtype=bool)
+        box_m[44:188, 44:180] = True
+        sp = L[skin_m & box_m]
+        if sp.size >= 120:
+            med_L = float(np.median(sp))
+            if 74.0 <= med_L < 133.0:
+                target_L = 138.0
+                gamma = float(np.clip(math.log(target_L / 255.0) / math.log(max(med_L, 40.0) / 255.0), 0.78, 1.0))
+                lab[:, :, 0] = np.clip(((L / 255.0) ** gamma) * 255.0, 0.0, 255.0)
+                out = cv2.cvtColor(lab.round().astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+    return out
+
+
+def extract_yunet_19d_features(
+    best_face: np.ndarray,
+    aligned_224: np.ndarray,
+) -> np.ndarray:
+    """
+    从 YuNet 5点关键点、检测框及对齐后人像轮廓梯度中提取 19 维尺度不变几何特征（含常数偏置项 1.0），
+    用于通过最小二乘校准矩阵精准映射至 MediaPipe 468点 3D 骨相空间，消除无 MediaPipe 环境下的骨相分漂移。
+    """
+    bw = max(1e-4, float(best_face[2]))
+    bh = max(1e-4, float(best_face[3]))
+    e_left = np.array([best_face[4], best_face[5]], dtype=np.float32)
+    e_right = np.array([best_face[6], best_face[7]], dtype=np.float32)
+    nose = np.array([best_face[8], best_face[9]], dtype=np.float32)
+    m_left = np.array([best_face[10], best_face[11]], dtype=np.float32)
+    m_right = np.array([best_face[12], best_face[13]], dtype=np.float32)
+
+    dx_eye = float(e_right[0] - e_left[0])
+    dy_eye = float(e_right[1] - e_left[1])
+    eye_dist = float(np.hypot(dx_eye, dy_eye)) + 1e-4
+    roll_rad = math.atan2(dy_eye, max(1e-4, abs(dx_eye)))
+    roll_deg = math.degrees(roll_rad)
+
+    nose_rx = (float(nose[0]) - float(e_left[0])) / max(1e-4, dx_eye)
+    yaw_deg = float(np.clip((nose_rx - 0.50) * 125.0, -60.0, 60.0))
+    yaw_cos = max(0.45, math.cos(math.radians(yaw_deg)))
+
+    eye_mid = 0.5 * (e_left + e_right)
+    mouth_mid = 0.5 * (m_left + m_right)
+    em_dist = float(np.linalg.norm(mouth_mid - eye_mid)) + 1e-4
+    nose_ry = float(nose[1] - eye_mid[1]) / em_dist
+    pitch_deg = float(np.clip((nose_ry - 0.56) * 85.0, -45.0, 45.0))
+
+    mouth_w = float(np.linalg.norm(m_right - m_left))
+    top_to_eye = (float(eye_mid[1]) - float(best_face[1])) / bh
+    mouth_to_chin = (float(best_face[1] + bh) - float(mouth_mid[1])) / bh
+    em_to_bh = em_dist / bh
+    eye_to_bw = eye_dist / bw
+    mouth_to_eye = mouth_w / eye_dist
+    wh_comp = (bw / yaw_cos) / bh
+    lr_mouth_sym = 1.0 - min(1.0, abs(float(nose[0] - m_left[0]) - float(m_right[0] - nose[0])) / (mouth_w + 1e-4))
+
+    # 在对齐后的 224x224 图像上通过肤色掩码宽度直接实测颊骨宽度与下颌内收比例（不再使用死板常数！）
+    ycrcb = cv2.cvtColor(aligned_224, cv2.COLOR_RGB2YCrCb).astype(np.float32)
+    skin_m = (
+        (ycrcb[:, :, 1] >= 129.0) & (ycrcb[:, :, 1] <= 180.0) &
+        (ycrcb[:, :, 2] >= 75.0) & (ycrcb[:, :, 2] <= 133.0) &
+        (ycrcb[:, :, 0] >= 35.0)
+    ).astype(np.float32)
+    cheek_span = float(skin_m[110:132, 24:200].mean())
+    jaw_span = float(skin_m[154:176, 32:192].mean())
+    jaw_taper_est = float(np.clip(jaw_span / max(0.15, cheek_span), 0.45, 1.08))
+
+    gray = cv2.cvtColor(aligned_224, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
+    lr_tex_sym = 1.0 - float(np.clip(np.mean(np.abs(gray[64:176, 44:112] - gray[64:176, 112:180][:, ::-1])) * 2.5, 0.0, 1.0))
+
+    return np.array([
+        1.0,
+        top_to_eye,
+        em_to_bh,
+        mouth_to_chin,
+        nose_ry,
+        eye_to_bw,
+        mouth_to_eye,
+        mouth_w / bw,
+        wh_comp,
+        cheek_span,
+        jaw_span,
+        jaw_taper_est,
+        lr_mouth_sym,
+        lr_tex_sym,
+        abs(yaw_deg) / 65.0,
+        yaw_deg / 65.0,
+        abs(pitch_deg) / 45.0,
+        abs(roll_deg) / 45.0,
+        yaw_cos,
+    ], dtype=np.float32)
+
+
 def _compute_clean_skin_roi_mask(
     gray: np.ndarray,
     ycrcb: np.ndarray,
@@ -332,6 +452,7 @@ class PoseAwareFaceProcessor:
         self._mp_landmarker = None
         self._mp_module = None
         self._yunet = None
+        self._yunet_calib = None
         self._haar = None
         try:
             import mediapipe as mp
@@ -384,6 +505,19 @@ class PoseAwareFaceProcessor:
                     )
                 if os.path.exists(yunet_path):
                     self._yunet = cv2.FaceDetectorYN.create(yunet_path, "", (320, 320), 0.6, 0.3, 5000)
+                calib_candidates = [
+                    os.path.join(base_dir, "checkpoints", "yunet_to_mesh32_calib.npz"),
+                    os.path.join(base_dir, "yunet_to_mesh32_calib.npz"),
+                ]
+                for cp in calib_candidates:
+                    if os.path.exists(cp):
+                        z = np.load(cp)
+                        self._yunet_calib = {
+                            "W": z["W"].astype(np.float32),
+                            "g_min": z["g_min"].astype(np.float32),
+                            "g_max": z["g_max"].astype(np.float32),
+                        }
+                        break
         except Exception:
             self._yunet = None
 
@@ -470,8 +604,9 @@ class PoseAwareFaceProcessor:
         else:
             aligned_224, geom_32d, meta = self._fallback_align_and_measure(rgb)
 
-        # 对孤立点状闪光灯油光尖峰执行保毛孔偏振式软滚降（不削弱全局过曝滤镜与真实毛孔）
+        # 1) 对孤立点状闪光灯油光尖峰执行保毛孔偏振式软滚降；2) 对超高频单反颗粒与清晰暗场环境光执行光学带宽校准
         aligned_224 = attenuate_flash_specular_glints(aligned_224)
+        aligned_224 = normalize_press_optics_224(aligned_224)
         artifact_8d = extract_artifact_biomarkers_8d(aligned_224)
         if out_size != 224:
             aligned_out = cv2.resize(aligned_224, (out_size, out_size), interpolation=cv2.INTER_AREA if out_size < 224 else cv2.INTER_CUBIC)
@@ -705,7 +840,7 @@ class PoseAwareFaceProcessor:
                         inner_compact = float(np.clip(eye_dist / max(1e-4, bw), 0.28, 0.68))
                         vis_feats = self._estimate_region_visibility(aligned_224, yaw_est_deg)
 
-                        geom_32d = np.array(
+                        geom_prior = np.array(
                             [
                                 0.33,
                                 float(np.clip(0.30 + 0.08 * nose_rel_y, 0.25, 0.42)),
@@ -735,13 +870,21 @@ class PoseAwareFaceProcessor:
                                 abs(roll_deg) / 45.0,
                                 yaw_cos,
                                 1.0,
-                                vis_feats[0],
-                                vis_feats[1],
-                                vis_feats[2],
-                                vis_feats[3],
                             ],
                             dtype=np.float32,
                         )
+                        if self._yunet_calib is not None:
+                            f19 = extract_yunet_19d_features(best, aligned_224)
+                            # 钳制礼服露肩导致的下颌肤色宽度虚高（避免抹胸礼服女星被误判为宽下颌）
+                            f19[10] = min(f19[10], f19[9] * 0.86)
+                            f19[11] = min(f19[11], 0.86)
+                            pred_28 = f19 @ self._yunet_calib["W"]
+                            pred_28 = np.clip(pred_28, self._yunet_calib["g_min"], self._yunet_calib["g_max"])
+                            blended_28 = 0.50 * pred_28 + 0.50 * geom_prior
+                            blended_28[22:28] = geom_prior[22:28]
+                            geom_32d = np.concatenate([blended_28, np.array(vis_feats, dtype=np.float32)], axis=0).astype(np.float32)
+                        else:
+                            geom_32d = np.concatenate([geom_prior, np.array(vis_feats, dtype=np.float32)], axis=0).astype(np.float32)
                         return aligned_224, geom_32d, {
                             "detected": True,
                             "detector": "yunet_5pt",

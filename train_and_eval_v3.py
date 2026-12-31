@@ -32,12 +32,18 @@ import torch.nn.functional as F
 from scipy.stats import pearsonr, spearmanr
 from torch.utils.data import DataLoader, Dataset
 
-from face_alignment_and_biomarkers import attenuate_flash_specular_glints, extract_artifact_biomarkers_8d
+from face_alignment_and_biomarkers import (
+    attenuate_flash_specular_glints,
+    extract_artifact_biomarkers_8d,
+    normalize_press_optics_224,
+)
 from perturbations import (
     apply_beauty_retouch,
     apply_combined_pose_occlusion,
     apply_flash_oil_and_cheek_hair,
+    apply_low_quality_blur_dark,
     apply_partial_occlusion,
+    apply_press_ambient_and_dslr_grain,
     apply_side_pose_warp,
 )
 from unibeauty_v3_model import (
@@ -49,6 +55,7 @@ from unibeauty_v3_model import (
     compute_extreme_sample_weights,
     flash_hair_invariance_loss,
     gaussian_target_distribution,
+    low_quality_anti_hallucination_loss,
 )
 
 INET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -151,16 +158,24 @@ class SupervisedBeautyDataset(Dataset):
                 "vis_mask": torch.from_numpy(vis_mask.astype(np.float32)),
             })
 
-            # 3) 媒体直闪油光斑点 + 黑发切脸生图视图（50% 概率经过推理同款偏振软滚降，覆盖软滚降前后残余水光肌与切脸黑发）
+            # 3) 媒体直闪油光斑点 + 黑发切脸 + 红毯暗场/单反颗粒生图视图（严禁将真实新闻生图光影与碎发误判掉分）
             sev_fh = float(rng.uniform(0.45, 0.95))
-            rgb_fh, fh_vm, _ = apply_flash_oil_and_cheek_hair(rgb, severity=sev_fh, mode="random", rng=rng)
-            if rng.random() < 0.50:
-                rgb_fh = attenuate_flash_specular_glints(rgb_fh)
+            base_press = apply_press_ambient_and_dslr_grain(rgb, severity=sev_fh, rng=rng) if rng.random() < 0.60 else rgb
+            rgb_fh, fh_vm, _ = apply_flash_oil_and_cheek_hair(base_press, severity=sev_fh, mode="random", rng=rng)
+            if rng.random() < 0.55:
+                rgb_fh = normalize_press_optics_224(attenuate_flash_specular_glints(rgb_fh))
             art_fh = extract_artifact_biomarkers_8d(rgb_fh)
+
+            # 4) 极低画质严重失焦模糊 + 欠曝废片视图（严禁在看不清五官的模糊黑图上幻觉出 6.0+ 高分）
+            rgb_lq = apply_low_quality_blur_dark(rgb, severity=float(rng.uniform(0.55, 0.95)), rng=rng)
+            art_lq = extract_artifact_biomarkers_8d(rgb_lq)
+
             item.update({
                 "img_fh": rgb_to_tensor(rgb_fh),
                 "art_fh": torch.from_numpy(art_fh),
                 "fh_vis_mask": torch.from_numpy(fh_vm.astype(np.float32)),
+                "img_lq": rgb_to_tensor(rgb_lq),
+                "art_lq": torch.from_numpy(art_lq),
             })
 
         return item
@@ -208,16 +223,23 @@ class UnlabeledWildDataset(Dataset):
         geom_po[30] *= float(vis_mask[44:118, 46:178].mean())
         geom_po[31] *= float(vis_mask[118:192, 52:172].mean())
 
+        gray_u = cv2.cvtColor(rgb[36:196, 40:184], cv2.COLOR_RGB2GRAY)
+        lap_u = float(cv2.Laplacian(gray_u, cv2.CV_32F).var())
+        lum_u = float(gray_u.mean())
+        qual_ok = 1.0 if (lap_u >= 32.0 and lum_u >= 72.0) else 0.0
+
         sev_fh = float(rng.uniform(0.45, 0.95))
-        rgb_fh, fh_vm, _ = apply_flash_oil_and_cheek_hair(rgb, severity=sev_fh, mode="random", rng=rng)
-        if rng.random() < 0.50:
-            rgb_fh = attenuate_flash_specular_glints(rgb_fh)
+        base_press = apply_press_ambient_and_dslr_grain(rgb, severity=sev_fh, rng=rng) if rng.random() < 0.55 else rgb
+        rgb_fh, fh_vm, _ = apply_flash_oil_and_cheek_hair(base_press, severity=sev_fh, mode="random", rng=rng)
+        if rng.random() < 0.55:
+            rgb_fh = normalize_press_optics_224(attenuate_flash_specular_glints(rgb_fh))
         art_fh = extract_artifact_biomarkers_8d(rgb_fh)
 
         return {
             "img_clean": rgb_to_tensor(rgb),
             "geom_clean": torch.from_numpy(geom),
             "art_clean": torch.from_numpy(art),
+            "qual_ok": torch.tensor(qual_ok, dtype=torch.float32),
             "img_ret": rgb_to_tensor(rgb_ret),
             "art_ret": torch.from_numpy(art_ret),
             "ret_sev": torch.tensor(sev_r, dtype=torch.float32),
@@ -839,10 +861,14 @@ def main():
             sfh_art = sup_b["art_fh"].to(device, non_blocking=True)
             sfh_vm = sup_b["fh_vis_mask"].to(device, non_blocking=True)
 
+            slq_img = sup_b["img_lq"].to(device, non_blocking=True)
+            slq_art = sup_b["art_lq"].to(device, non_blocking=True)
+
             # 2) 无标签野外四视图 (CelebA + FairFace: Clean + Retouch + Pose/Occlusion + FlashOil/CheekHair)
             uc_img = unl_b["img_clean"].to(device, non_blocking=True)
             uc_geom = unl_b["geom_clean"].to(device, non_blocking=True)
             uc_art = unl_b["art_clean"].to(device, non_blocking=True)
+            u_qok = unl_b["qual_ok"].to(device, non_blocking=True)
 
             ur_img = unl_b["img_ret"].to(device, non_blocking=True)
             ur_art = unl_b["art_ret"].to(device, non_blocking=True)
@@ -867,6 +893,7 @@ def main():
                 out_sr = student(sr_img, sr_img, sc_geom, sr_art, dom, grl_lambda=grl_lam)
                 out_sp = student(sp_img, sp_img, sp_geom, sp_art, dom, grl_lambda=0.0)
                 out_sfh = student(sfh_img, sfh_img, sc_geom, sfh_art, dom, grl_lambda=0.0)
+                out_slq = student(slq_img, slq_img, sc_geom, slq_art, dom, grl_lambda=0.0)
 
                 sup_main, _ = compute_combo_ldl_loss(out_sc["prob_41"], out_sc["score_10"], target_prob, s10, sw)
                 sup_bone, _ = compute_combo_ldl_loss(out_sc["bone_prob_41"], out_sc["bone_score_10"], target_prob, s10, sw)
@@ -874,6 +901,7 @@ def main():
                 loss_ret_sup = anti_retouch_invariance_loss(out_sc, out_sr, allow_upward_margin=0.0)
                 loss_po_sup = bounded_pose_occlusion_loss(out_sc, out_sp, vis_mask_224=sp_vm, tolerance_10=0.35)
                 loss_fh_sup = flash_hair_invariance_loss(out_sc, out_sfh, vis_mask_224=sfh_vm)
+                loss_lq_sup = low_quality_anti_hallucination_loss(out_sc, out_slq, hard_cap_10=4.30, min_drop_10=0.85)
 
                 # 干净图可见性掩码全 1 锚定，防止注意力坍缩
                 ones_16 = torch.ones_like(out_sc["dino_vis"])
@@ -895,8 +923,8 @@ def main():
                     t_score = 0.5 * (t_uc1["score_10"] + t_uc2["score_10"])
                     t_bone = 0.5 * (t_uc1["bone_score_10"] + t_uc2["bone_score_10"])
                     t_unc = 0.5 * (t_uc1["uncertainty_10"] + t_uc2["uncertainty_10"])
-                    # 置信度门控：仅保留 EMA 教师分布清晰、非模糊异常图的样本
-                    conf_mask = (t_unc < 1.85).float()
+                    # 置信度与画质联合门控：剔除严重失焦模糊/暗黑废片充当无监督高分锚点
+                    conf_mask = ((t_unc < 1.85).float()) * u_qok
 
                 d_unl = torch.zeros(uc_img.shape[0], dtype=torch.long, device=device)
                 out_uc = student(uc_img, uc_img, uc_geom, uc_art, d_unl, grl_lambda=grl_lam)
@@ -951,6 +979,7 @@ def main():
                     + 0.55 * loss_ret_sup
                     + 0.55 * loss_po_sup
                     + 0.65 * loss_fh_sup
+                    + 0.50 * loss_lq_sup
                     + 0.40 * unl_clean_loss
                     + 0.45 * loss_ret_unl
                     + 0.45 * loss_po_unl
@@ -1000,7 +1029,7 @@ def main():
             torch.save(
                 {
                     "arch": "HybridBeautyNet10",
-                    "version": "3.1.0",
+                    "version": "3.2.0",
                     "scale": "0.0-10.0",
                     "num_bins": NUM_BINS,
                     "dino_name": ema_teacher.dino_name,

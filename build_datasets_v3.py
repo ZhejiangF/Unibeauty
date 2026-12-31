@@ -34,7 +34,7 @@ import numpy as np
 from datasets import load_dataset
 from PIL import Image
 
-from face_alignment_and_biomarkers import PoseAwareFaceProcessor
+from face_alignment_and_biomarkers import PoseAwareFaceProcessor, extract_yunet_19d_features
 
 
 def map_scut_to_10(score_5: float) -> float:
@@ -189,6 +189,43 @@ def build_scut_fbp5500(out_dir: str) -> Dict:
         val_idx=va_idx,
         test_idx=te_idx,
     )
+
+    # 拟合 YuNet 19D -> MediaPipe 32D (前28维骨相几何) 岭回归校准矩阵，确保无 MediaPipe 的本地环境获得一致的 3D 骨相分！
+    proc_cal = PoseAwareFaceProcessor()
+    if proc_cal._yunet is not None:
+        X_cal, Y_cal = [], []
+        for i in range(0, len(items), 2):
+            if geoms[i, 27] < 0.5:
+                continue
+            rgb_raw = np.array(items[i][1])
+            H0, W0 = rgb_raw.shape[:2]
+            proc_cal._yunet.setInputSize((W0, H0))
+            _, faces_y = proc_cal._yunet.detect(cv2.cvtColor(rgb_raw, cv2.COLOR_RGB2BGR))
+            if faces_y is None or len(faces_y) == 0:
+                continue
+            best_y = max(faces_y, key=lambda f: float(f[2] * f[3]) * float(f[14]))
+            if float(best_y[14]) < 0.70:
+                continue
+            al_bgr = cv2.imread(os.path.join(out_dir, rel_paths[i]))
+            if al_bgr is None:
+                continue
+            al_rgb = cv2.cvtColor(al_bgr, cv2.COLOR_BGR2RGB)
+            X_cal.append(extract_yunet_19d_features(best_y, al_rgb))
+            Y_cal.append(geoms[i, :28])
+        if len(X_cal) >= 200:
+            X_m = np.stack(X_cal, axis=0).astype(np.float64)
+            Y_m = np.stack(Y_cal, axis=0).astype(np.float64)
+            reg = 1.5 * np.eye(X_m.shape[1], dtype=np.float64)
+            reg[0, 0] = 1e-6
+            W_cal = np.linalg.solve(X_m.T @ X_m + reg, X_m.T @ Y_m).astype(np.float32)
+            g_min = np.percentile(Y_m, 1.0, axis=0).astype(np.float32)
+            g_max = np.percentile(Y_m, 99.0, axis=0).astype(np.float32)
+            calib_out = os.path.join(out_dir, "yunet_to_mesh32_calib.npz")
+            np.savez_compressed(calib_out, W=W_cal, g_min=g_min, g_max=g_max)
+            pred_y = X_m @ W_cal
+            mae_cal = float(np.mean(np.abs(pred_y[:, :22] - Y_m[:, :22])))
+            print(f"  -> YuNet->MediaPipe 3D骨相校准矩阵拟合完成 (N={len(X_cal)}, 几何比例 MAE={mae_cal:.4f})")
+    proc_cal.close()
 
     sg_counts = {k: int(np.sum(sg_arr == k)) for k in ("AF", "AM", "CF", "CM")}
     return {

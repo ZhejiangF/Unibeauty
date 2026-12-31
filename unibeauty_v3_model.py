@@ -443,3 +443,20 @@ def flash_hair_invariance_loss(
         )
 
     return js_loss + sym_l1 + anti_drop_loss + bone_cons + vis_sup_loss
+
+
+def low_quality_anti_hallucination_loss(
+    clean_out: Dict[str, torch.Tensor],
+    lq_out: Dict[str, torch.Tensor],
+    hard_cap_10: float = 4.30,
+    min_drop_10: float = 0.85,
+) -> torch.Tensor:
+    """
+    严重失焦模糊/暗黑废片防高分幻觉损失：
+    当图像退化为五官模糊不清的暗沉低清图 (lap_var < 22) 时，预测分严禁超过 min(s_clean - 0.85, 4.30)，
+    彻底杜绝模型因模糊图缺乏高频瑕疵而将其误判为 6.0+ 清秀高分！
+    """
+    s_clean = clean_out["score_10"].detach()
+    cap = torch.clamp(s_clean - min_drop_10, min=1.50, max=hard_cap_10)
+    over_pred = F.relu(lq_out["score_10"] - cap)
+    return torch.mean(over_pred ** 2) * 3.50

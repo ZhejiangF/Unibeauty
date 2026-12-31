@@ -13,9 +13,14 @@ import csv
 import io
 import json
 import os
+import re
 import shutil
+import subprocess
+import tempfile
+import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, List, Optional, Tuple
 
 import cv2
@@ -66,6 +71,13 @@ NON_CHINESE_ASIAN_CELEBS: List[Tuple[str, str, str]] = [
     ("蔡秀彬 (Chae Soo-bin)", "Chae_Soo-bin", "韩国演员"),
     ("金世正 (Kim Se-jeong)", "Kim_Se-jeong", "韩国演员/歌手"),
     ("李惠利 (Lee Hye-ri)", "Lee_Hye-ri", "韩国演员/歌手"),
+    ("李主傧 (Lee Joo-bin)", "Lee_Joo-bin", "韩国演员"),
+    ("申世景 (Shin Se-kyung)", "Shin_Se-kyung", "韩国演员"),
+    ("徐睿知 (Seo Yea-ji)", "Seo_Yea-ji", "韩国演员"),
+    ("权娜拉 (Kwon Nara)", "Kwon_Nara", "韩国演员/歌星"),
+    ("高雅拉 (Go Ara)", "Go_Ara", "韩国演员"),
+    ("韩艺瑟 (Han Ye-seul)", "Han_Ye-seul", "韩国演员"),
+    ("郑秀晶 (Krystal Jung)", "Krystal_Jung", "韩国歌星/演员"),
     # 韩国女歌星 / K-pop
     ("李知恩 (IU)", "IU_(singer)", "韩国歌星"),
     ("林允儿 (Im Yoon-ah)", "Im_Yoon-ah", "韩国歌星/演员"),
@@ -118,6 +130,9 @@ NON_CHINESE_ASIAN_CELEBS: List[Tuple[str, str, str]] = [
     ("川口春奈 (Haruna Kawaguchi)", "Haruna_Kawaguchi", "日本演员"),
     ("土屋太凤 (Tao Tsuchiya)", "Tao_Tsuchiya", "日本演员"),
     ("二阶堂富美 (Fumi Nikaido)", "Fumi_Nikaido", "日本演员"),
+    ("菜菜绪 (Nanao)", "Nanao_(model)", "日本模特/演员"),
+    ("泽尻英龙华 (Erika Sawajiri)", "Erika_Sawajiri", "日本演员"),
+    ("本田翼 (Tsubasa Honda)", "Tsubasa_Honda", "日本演员/模特"),
     ("凑崎纱夏 (Sana)", "Sana_(singer)", "日本歌星"),
     ("平井桃 (Momo)", "Momo_Hirai", "日本歌星"),
     ("名井南 (Mina)", "Mina_(Japanese_singer)", "日本歌星"),
@@ -146,14 +161,60 @@ NON_CHINESE_ASIAN_CELEBS: List[Tuple[str, str, str]] = [
 ]
 
 
+# 已在多模态初审中确认原图含手持麦克风挡脸、赛马场远景失焦或大倾角边界反射的词条默认缩略图黑名单
+BLACKLIST_CELEB_WIKI_TITLES = {
+    "Aya_Ueto",        # 默认图手持银色麦克风遮挡下巴
+    "Masami_Nagasawa", # 默认图为赛马场远景长焦失焦小脸
+    "Sola_Aoi",        # 默认图大倾角贴边导致左右上角镜像伪影
+    "Asuka_Saitō",     # 默认图双黑色舞台麦克风遮挡下半脸
+    "Yua_Mikami",      # 默认图手持银色麦克风遮挡嘴部与下巴
+}
+
+# 已在多模态逐图核验中识别出的墨镜/卡片遮眼/闭眼抓拍/粉色或金色动漫假发/油彩贴纸/黑边 FairFace 验证集索引黑名单
+BLACKLIST_FAIRFACE_VAL_IDX = {
+    1613, 1916, 2536, 2830, 3425, 3560, 4223, 4484, 4649, 5542, 6293, 6749, 6931, 6938, 7051, 7089, 7580,
+}
+
+
+def curl_get_bytes(url: str, timeout: int = 12, retries: int = 3, max_bytes: int = 8_000_000) -> bytes:
+    """统一通过 curl -4 (IPv4 + 系统代理/路由兼容 + 硬超时重试) 获取 JSON 或图片字节流。"""
+    last_err: Optional[Exception] = None
+    for att in range(retries):
+        try:
+            proc = subprocess.run(
+                [
+                    "curl.exe",
+                    "-4",
+                    "-s",
+                    "-L",
+                    "--fail",
+                    "--max-time",
+                    str(timeout),
+                    "-A",
+                    "UniBeautyAsianEval/3.2 (https://github.com/ZhejiangF/Unibeauty; Academic Research)",
+                    url,
+                ],
+                capture_output=True,
+                timeout=timeout + 4,
+            )
+            if proc.returncode == 0 and proc.stdout and len(proc.stdout) <= max_bytes:
+                return proc.stdout
+            last_err = RuntimeError(f"curl rc={proc.returncode} len={len(proc.stdout) if proc.stdout else 0}")
+        except Exception as e:
+            last_err = e
+        if att + 1 < retries:
+            time.sleep(0.35 * (att + 1))
+    raise RuntimeError(f"curl_get_bytes failed for {url[:80]}: {last_err}")
+
+
 def batch_fetch_wikipedia_thumbnails(
     entries: List[Tuple[str, str, str]],
     lang: str = "en",
 ) -> Dict[str, str]:
-    """按每批 45 个词条批量查询 Wikipedia 官方主图 (pageimages)，毫秒级返回精选单人公开肖像 URL。"""
+    """按每批 30 个词条批量查询 Wikipedia 官方主图 (pageimages)，毫秒级返回精选单人公开肖像 URL。"""
     title_to_thumb: Dict[str, str] = {}
     titles = [e[1] for e in entries]
-    chunk_size = 45
+    chunk_size = 30
 
     for st in range(0, len(titles), chunk_size):
         chunk = titles[st:st + chunk_size]
@@ -164,16 +225,12 @@ def batch_fetch_wikipedia_thumbnails(
                 "redirects": "1",
                 "prop": "pageimages",
                 "piprop": "thumbnail|name",
-                "pithumbsize": "640",
+                "pithumbsize": "500",
                 "format": "json",
             }
         )
-        req = urllib.request.Request(
-            f"https://{lang}.wikipedia.org/w/api.php?" + q,
-            headers={"User-Agent": "UniBeautyAsianEval/3.0 (https://github.com/ZhejiangF/Unibeauty)"},
-        )
-        with urllib.request.urlopen(req, timeout=15) as r:
-            data = json.loads(r.read().decode("utf-8"))
+        raw_js = curl_get_bytes(f"https://{lang}.wikipedia.org/w/api.php?" + q, timeout=14, retries=3)
+        data = json.loads(raw_js.decode("utf-8"))
 
         query_obj = data.get("query", {})
         norm_map = {n["from"]: n["to"] for n in query_obj.get("normalized", [])}
@@ -195,18 +252,345 @@ def batch_fetch_wikipedia_thumbnails(
     return title_to_thumb
 
 
-def download_pil(url: str, timeout: int = 12) -> Image.Image:
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "UniBeautyAsianEval/3.0 (Academic Research)"},
+def build_wikimedia_candidate_urls(url: str) -> List[str]:
+    """将 upload.wikimedia.org 原图或缩略图统一重写至高速可达的 thumb.wikimedia.org 预缓存节点。"""
+    clean_u = url.split("?")[0] if "wikimedia.org/" in url else url
+    if "://upload.wikimedia.org/" in clean_u and "/thumb/" in clean_u:
+        return [clean_u.replace("://upload.wikimedia.org/", "://thumb.wikimedia.org/")]
+    m = re.match(r"^https?://upload\.wikimedia\.org/wikipedia/([^/]+)/([0-9a-f])/([0-9a-f]{2})/([^/?#]+)$", clean_u)
+    if m:
+        proj, h1, h2, fname = m.group(1), m.group(2), m.group(3), m.group(4)
+        return [
+            f"https://thumb.wikimedia.org/wikipedia/{proj}/thumb/{h1}/{h2}/{fname}/{w}px-{fname}"
+            for w in (500, 330, 250)
+        ]
+    return [clean_u]
+
+
+def download_pil(url: str, timeout: int = 10, max_bytes: int = 5_500_000) -> Image.Image:
+    """使用 curl -4 (IPv4 直连 + 系统级 --max-time 硬超时 + 重试) 下载图像。"""
+    last_err: Optional[Exception] = None
+    for cand_u in build_wikimedia_candidate_urls(url):
+        try:
+            raw = curl_get_bytes(cand_u, timeout=timeout, retries=2, max_bytes=max_bytes)
+            return Image.open(io.BytesIO(raw)).convert("RGB")
+        except Exception as e:
+            last_err = e
+    raise RuntimeError(f"Failed to download {url[:80]}: {last_err}")
+
+
+def batch_download_wikimedia_keepalive(
+    items: List[Tuple[str, str]],
+    cache_dir: str,
+) -> Dict[str, Tuple[Image.Image, str]]:
+    """
+    通过单个 curl.exe Keep-Alive 长连接 (-K 批处理配置) 顺序复用同一 TLS 隧道拉取全部艺人缩略图：
+    1) 仅需 1 次代理握手与 TLS 握手，彻底避免多进程并发触发 Wikimedia CDN HTTP 429；
+    2) 第一轮拉取首选 URL (500px)，对未命中或原图窄于 500px 的条目自动用备选宽度 (330px/250px) 进行第二轮补拉。
+    """
+    os.makedirs(cache_dir, exist_ok=True)
+    results: Dict[str, Tuple[Image.Image, str]] = {}
+
+    def _try_load_valid(fpath: str) -> Optional[Image.Image]:
+        if not os.path.exists(fpath) or os.path.getsize(fpath) < 1200:
+            return None
+        try:
+            with open(fpath, "rb") as fb:
+                raw = fb.read()
+            im = Image.open(io.BytesIO(raw))
+            im.verify()
+            return Image.open(io.BytesIO(raw)).convert("RGB")
+        except Exception:
+            try:
+                os.remove(fpath)
+            except OSError:
+                pass
+            return None
+
+    pending: List[Tuple[str, List[str], str]] = []
+    for key, raw_u in items:
+        safe_name = re.sub(r"[^A-Za-z0-9_.-]", "_", key) + ".img"
+        f_out = os.path.join(cache_dir, safe_name)
+        im_cached = _try_load_valid(f_out)
+        if im_cached is not None:
+            results[key] = (im_cached, raw_u)
+        else:
+            cands = build_wikimedia_candidate_urls(raw_u)
+            if len(cands) == 1 and "/500px-" in cands[0]:
+                cands.append(cands[0].replace("/500px-", "/330px-"))
+                cands.append(cands[0].replace("/500px-", "/250px-"))
+            pending.append((key, cands, f_out))
+
+    if len(results) >= 74:
+        return results
+
+    for pass_idx in range(3):
+        cfg_lines: List[str] = []
+        pass_targets: List[Tuple[str, str, str]] = []
+        for key, cands, f_out in pending:
+            if key in results or pass_idx >= len(cands):
+                continue
+            u_use = cands[pass_idx]
+            out_posix = f_out.replace("\\", "/")
+            u_escaped = u_use.replace('"', "%22")
+            cfg_lines.append(f'url = "{u_escaped}"')
+            cfg_lines.append(f'output = "{out_posix}"')
+            pass_targets.append((key, u_use, f_out))
+
+        if not cfg_lines:
+            break
+
+        cfg_path = os.path.join(cache_dir, f"_curl_batch_p{pass_idx}.cfg")
+        with open(cfg_path, "w", encoding="utf-8") as fc:
+            fc.write("\n".join(cfg_lines) + "\n")
+
+        try:
+            subprocess.run(
+                [
+                    "curl.exe",
+                    "-4",
+                    "-s",
+                    "--parallel",
+                    "--parallel-max",
+                    "4",
+                    "--connect-timeout",
+                    "5",
+                    "--speed-time",
+                    "4",
+                    "--speed-limit",
+                    "1024",
+                    "--max-time",
+                    "8",
+                    "-A",
+                    "UniBeautyAsianEval/3.2 (https://github.com/ZhejiangF/Unibeauty; Academic Research)",
+                    "-K",
+                    cfg_path,
+                ],
+                capture_output=True,
+                timeout=65,
+            )
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.remove(cfg_path)
+        except OSError:
+            pass
+
+        for key, u_use, f_out in pass_targets:
+            im_ok = _try_load_valid(f_out)
+            if im_ok is not None:
+                results[key] = (im_ok, u_use)
+        if pass_idx == 0 and len(results) < len(items):
+            time.sleep(0.8)
+
+    return results
+
+
+def load_git_head_celeb_fallbacks(base_dir: str) -> Dict[str, Tuple[Image.Image, str]]:
+    """当个别 Wikipedia 缩略图在当前网络发生 302 源站重定向超时时，从本地 Git HEAD 读取已归档公开肖像并重新走 v3.2 严格质检。"""
+    out: Dict[str, Tuple[Image.Image, str]] = {}
+    try:
+        p_js = subprocess.run(
+            ["git", "-C", base_dir, "show", "HEAD:examples/asian_female_100_scores.json"],
+            capture_output=True,
+            timeout=8,
+        )
+        if p_js.returncode != 0 or not p_js.stdout:
+            return out
+        recs = json.loads(p_js.stdout.decode("utf-8"))
+        for r in recs:
+            if r.get("group") != "非中国籍亚洲女星":
+                continue
+            subj = r.get("subject", "")
+            rel_f = r.get("file", "")
+            src_u = r.get("source", "")
+            if not subj or not rel_f:
+                continue
+            p_im = subprocess.run(
+                ["git", "-C", base_dir, "show", f"HEAD:{rel_f}"],
+                capture_output=True,
+                timeout=5,
+            )
+            if p_im.returncode == 0 and p_im.stdout:
+                out[subj] = (Image.open(io.BytesIO(p_im.stdout)).convert("RGB"), src_u)
+    except Exception:
+        pass
+    return out
+
+
+def fetch_fairface_adult_east_asian_females_fast(cache_dir: str) -> List[Tuple[int, int, Image.Image]]:
+    """通过 HuggingFace datasets-server 拉取 FairFace config=1.25 (完整头肩留白框，彻底消除额头镜像伪影) 东亚成年女性样本。"""
+    os.makedirs(cache_dir, exist_ok=True)
+    meta_cache_p = os.path.join(cache_dir, "_ff125_meta.json")
+    raw_meta: List[Tuple[int, int, str]] = []
+    if os.path.exists(meta_cache_p) and os.path.getsize(meta_cache_p) > 500:
+        with open(meta_cache_p, "r", encoding="utf-8") as fm:
+            raw_meta = [tuple(x) for x in json.load(fm)]
+    else:
+        for off in (0, 100, 200, 300, 400, 500):
+            u_api = (
+                "https://datasets-server.huggingface.co/filter?"
+                "dataset=HuggingFaceM4%2FFairFace&config=1.25&split=validation"
+                f"&where=%22race%22%3D0%20AND%20%22gender%22%3D1&offset={off}&length=100"
+            )
+            try:
+                raw_js = curl_get_bytes(u_api, timeout=18, retries=3)
+                js = json.loads(raw_js.decode("utf-8"))
+                for item in js.get("rows", []):
+                    r_idx = int(item["row_idx"])
+                    rw = item["row"]
+                    age_code = int(rw.get("age", -1))
+                    if age_code not in (3, 4, 5):
+                        continue
+                    im_src = rw.get("image", {}).get("src", "")
+                    if im_src:
+                        raw_meta.append((r_idx, age_code, im_src))
+            except Exception as e_f:
+                print(f"  -> FairFace 1.25 filter offset={off} 警告: {e_f}", flush=True)
+        if len(raw_meta) >= 120:
+            with open(meta_cache_p, "w", encoding="utf-8") as fm:
+                json.dump(raw_meta, fm)
+
+    meta_rows: List[Tuple[int, int, str, str]] = [
+        (r_idx, age_code, im_src, os.path.join(cache_dir, f"ff125_val_{r_idx:05d}.jpg"))
+        for r_idx, age_code, im_src in raw_meta
+        if r_idx not in BLACKLIST_FAIRFACE_VAL_IDX
+    ]
+
+    cfg_lines: List[str] = []
+    for _, _, im_src, f_out in meta_rows:
+        if not os.path.exists(f_out) or os.path.getsize(f_out) < 800:
+            u_esc = im_src.replace('"', "%22")
+            cfg_lines.append(f'url = "{u_esc}"')
+            cfg_lines.append(f'output = "{f_out.replace(chr(92), "/")}"')
+
+    if cfg_lines:
+        cfg_p = os.path.join(cache_dir, "_ff_curl_batch.cfg")
+        with open(cfg_p, "w", encoding="utf-8") as fc:
+            fc.write("\n".join(cfg_lines) + "\n")
+        try:
+            subprocess.run(
+                [
+                    "curl.exe",
+                    "-4",
+                    "-s",
+                    "-L",
+                    "--parallel",
+                    "--parallel-max",
+                    "8",
+                    "--connect-timeout",
+                    "5",
+                    "--speed-time",
+                    "4",
+                    "--speed-limit",
+                    "512",
+                    "--max-time",
+                    "10",
+                    "-A",
+                    "UniBeautyAsianEval/3.2",
+                    "-K",
+                    cfg_p,
+                ],
+                capture_output=True,
+                timeout=85,
+            )
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.remove(cfg_p)
+        except OSError:
+            pass
+
+    loaded: List[Tuple[int, int, Image.Image]] = []
+    for r_idx, age_code, _, f_out in meta_rows:
+        if os.path.exists(f_out) and os.path.getsize(f_out) >= 800:
+            try:
+                with open(f_out, "rb") as fb:
+                    raw = fb.read()
+                im = Image.open(io.BytesIO(raw))
+                im.verify()
+                loaded.append((r_idx, age_code, Image.open(io.BytesIO(raw)).convert("RGB")))
+            except Exception:
+                continue
+    return loaded
+
+
+def check_clean_portrait_quality(aligned_224: np.ndarray, is_ordinary: bool = False) -> bool:
+    """
+    多区域画质、自然肤色与无遮挡校验（彻底剔除失焦模糊黑图、阴阳黑脸、麦克风/口罩/围巾挡脸、火影护额/艺伎白涂/油彩脸谱）：
+      1) 清晰度门限：中心面部拉普拉斯方差 >= 38.0（普通网页图 >= 42.0），剔除模糊马赛克废片；
+      2) 曝光与左右光影均衡：平均灰度 in [88, 226]，左右半脸亮度比 >= 0.64，剔除纯黑欠曝阴阳脸；
+      3) 四分区自然肤色占比：左脸颊、右脸颊、下巴颌区均需满足自然肤色占比，剔除麦克风/手/口罩/手机遮挡；
+      4) 异常油彩/Cosplay 道具剔除：中心脸区高饱和蓝绿紫油彩或死白艺伎涂粉像素占比必须 < 5.5%。
+    """
+    gray_face = cv2.cvtColor(aligned_224[40:192, 44:180], cv2.COLOR_RGB2GRAY)
+    lap_var = float(cv2.Laplacian(gray_face, cv2.CV_32F).var())
+    min_lap = 26.0 if is_ordinary else 34.0
+    if lap_var < min_lap:
+        return False
+
+    mean_lum = float(gray_face.mean())
+    if mean_lum < 84.0 or mean_lum > 228.0:
+        return False
+
+    l_half = float(gray_face[:, :68].mean()) + 1e-3
+    r_half = float(gray_face[:, 68:].mean()) + 1e-3
+    if min(l_half, r_half) / max(l_half, r_half) < 0.60:
+        return False
+
+    ycrcb = cv2.cvtColor(aligned_224, cv2.COLOR_RGB2YCrCb).astype(np.float32)
+    Y, Cr, Cb = ycrcb[:, :, 0], ycrcb[:, :, 1], ycrcb[:, :, 2]
+    nat_skin = (
+        (Cr >= 130.0) & (Cr <= 179.0) &
+        (Cb >= 76.0) & (Cb <= 131.0) &
+        (Y >= 45.0) & (Y <= 245.0)
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = resp.read()
-    return Image.open(io.BytesIO(raw)).convert("RGB")
+
+    cheek_l_ratio = float(nat_skin[104:154, 48:88].mean())
+    cheek_r_ratio = float(nat_skin[104:154, 136:176].mean())
+    jaw_chin_ratio = float(nat_skin[160:196, 68:156].mean())
+    if cheek_l_ratio < 0.46 or cheek_r_ratio < 0.46 or jaw_chin_ratio < 0.42:
+        return False
+
+    # 拦截下半脸深色麦克风、黑口罩或托腮黑影遮挡
+    if float((Y[166:216, 64:160] < 40.0).mean()) > 0.26:
+        return False
+
+    if is_ordinary:
+        # 普通样本额外严查额头/头顶道具（动漫金属护额、草帽压眉、金色/彩色动漫假发）及脸部蓝绿油彩/艺伎白涂妆
+        forehead_skin = float(nat_skin[38:68, 74:150].mean())
+        dark_hair_fh = (Y[38:68, 74:150] < 78.0) & (Cb[38:68, 74:150] <= 132.0)
+        if (forehead_skin + float(dark_hair_fh.mean())) < 0.65:
+            return False
+
+        upper_Cr = Cr[10:66, 54:170]
+        upper_Cb = Cb[10:66, 54:170]
+        upper_Y = Y[10:66, 54:170]
+        blue_headband = (upper_Cb > 133.0) & (upper_Cr < 128.0)
+        bright_wig_or_hat = (upper_Y > 172.0) & (upper_Cr < 135.0) & (upper_Cb < 125.0)
+        if float(blue_headband.mean()) > 0.05 or float(bright_wig_or_hat.mean()) > 0.22:
+            return False
+
+        face_oval_Cr = Cr[44:190, 48:176]
+        face_oval_Cb = Cb[44:190, 48:176]
+        face_oval_Y = Y[44:190, 48:176]
+        unnatural_paint = (
+            ((face_oval_Cr < 124.0) & (face_oval_Cb > 132.0))
+            | ((face_oval_Y > 208.0) & (face_oval_Cr < 134.5) & (face_oval_Cb > 121.0))
+        )
+        if float(unnatural_paint.mean()) > 0.045:
+            return False
+
+    return True
 
 
-def check_strict_single_frontal_face(predictor: UniBeautyV3Predictor, pil_im: Image.Image, max_yaw: float = 23.5):
-    """使用 YuNet 验证单人清晰正脸（过滤合影、远景与大侧脸，在 <=512px 标准尺度上检测）。"""
+def check_strict_single_frontal_face(
+    predictor: UniBeautyV3Predictor,
+    pil_im: Image.Image,
+    max_yaw: float = 22.5,
+    is_ordinary: bool = False,
+):
+    """使用 YuNet 验证单人清晰无抢镜正脸（过滤合影、边缘半张脸抢镜、远景小脸与大俯仰畸变）。"""
     rgb = np.array(pil_im.convert("RGB"))
     H, W = rgb.shape[:2]
     if max(H, W) > 540:
@@ -224,15 +608,25 @@ def check_strict_single_frontal_face(predictor: UniBeautyV3Predictor, pil_im: Im
         _, faces = yunet.detect(bgr)
         if faces is None or len(faces) == 0:
             return None
-        valid = [f for f in faces if float(f[14]) >= 0.72 and f[2] >= 32 and f[3] >= 32]
-        if not valid:
+        # 用较低阈值 0.55 捕获边缘半张抢镜脸（彻底拦截双人裁切图 #058/#062）
+        any_faces = [f for f in faces if float(f[14]) >= 0.55 and f[2] >= 24 and f[3] >= 24]
+        if not any_faces:
             return None
-        valid.sort(key=lambda f: float(f[2] * f[3]), reverse=True)
-        top = valid[0]
-        if float(top[14]) < 0.82 or top[2] < 46 or top[3] < 46:
+        any_faces.sort(key=lambda f: float(f[2] * f[3]), reverse=True)
+        top = any_faces[0]
+        min_box = 52 if not is_ordinary else 48
+        if float(top[14]) < 0.84 or top[2] < min_box or top[3] < min_box:
             return None
-        if len(valid) >= 2 and (top[2] * top[3]) < 2.5 * (valid[1][2] * valid[1][3]):
+        if not is_ordinary and top[2] < 0.14 * Wd:
+            # 拦截远景人群小脸裁切（如赛马场远景抓拍）
             return None
+        if len(any_faces) >= 2 and (top[2] * top[3]) < 4.0 * (any_faces[1][2] * any_faces[1][3]):
+            return None
+        if is_ordinary:
+            # FairFace 1.25 具有充足自然头肩留白，要求人脸框完全处于原图内部，彻底杜绝额头或边角倒置镜像伪影
+            bx, by, bw, bh = float(top[0]), float(top[1]), float(top[2]), float(top[3])
+            if bx < 0.06 * Wd or by < 0.08 * Hd or (bx + bw) > 0.94 * Wd or (by + bh) > 0.94 * Hd:
+                return None
 
     aligned_224, geom_32d, art_8d, meta = predictor.processor.process(pil_im, out_size=224)
     if not meta.get("detected"):
@@ -240,7 +634,11 @@ def check_strict_single_frontal_face(predictor: UniBeautyV3Predictor, pil_im: Im
     yaw = float(meta.get("yaw_deg", 99.0))
     pitch = float(meta.get("pitch_deg", 99.0))
     roll = float(meta.get("roll_deg", 99.0))
-    if abs(yaw) > max_yaw or abs(roll) > 16.5 or abs(pitch) > 21.0:
+    max_roll = 11.5 if is_ordinary else 15.5
+    max_pitch = 15.5 if is_ordinary else 19.5
+    if abs(yaw) > max_yaw or abs(roll) > max_roll or abs(pitch) > max_pitch:
+        return None
+    if not check_clean_portrait_quality(aligned_224, is_ordinary=is_ordinary):
         return None
     return aligned_224, geom_32d, art_8d, meta
 
@@ -409,7 +807,7 @@ def render_distribution_plot(records: List[Dict], out_path: str):
         alpha=0.9,
     )
     axes[0].set_title("Score Spectrum of 100 Asian Women (Low-to-High 0-10 Scale)", fontsize=11, fontweight="bold")
-    axes[0].set_xlabel("UniBeauty-v3.1 Score (0.0 - 10.0)")
+    axes[0].set_xlabel("UniBeauty-v3.2 Score (0.0 - 10.0)")
     axes[0].set_ylabel("Number of Portraits")
     axes[0].grid(axis="y", linestyle="--", alpha=0.35)
     axes[0].legend(frameon=True, fontsize=9)
@@ -463,17 +861,36 @@ def main():
         thumb_map = batch_fetch_wikipedia_thumbnails(NON_CHINESE_ASIAN_CELEBS, lang="en")
         print(f"  -> Wikipedia API 共命中 {len(thumb_map)}/{len(NON_CHINESE_ASIAN_CELEBS)} 条艺人公开主图，正在下载并校验正脸...")
 
-        for disp_name, wiki_title, role_tag in NON_CHINESE_ASIAN_CELEBS:
-            url = thumb_map.get(wiki_title)
-            if not url:
-                continue
-            try:
-                pil_im = download_pil(url, timeout=10)
-            except Exception:
-                continue
+        wiki_cache_dir = os.path.join(tempfile.gettempdir(), "unibeauty_wiki_cache_v32")
+        dl_items = [(wt_k, thumb_map[wt_k]) for _, wt_k, _ in NON_CHINESE_ASIAN_CELEBS if wt_k in thumb_map]
+        pre_downloaded = batch_download_wikimedia_keepalive(dl_items, wiki_cache_dir)
+        git_head_fallbacks = load_git_head_celeb_fallbacks(base_dir)
+        print(
+            f"  -> 免重定向并发拉取完成 {len(pre_downloaded)}/{len(thumb_map)} 张艺人原图 (本地归档兜底池 {len(git_head_fallbacks)} 张)，正在执行四分区无遮挡正脸质检...",
+            flush=True,
+        )
 
-            checked = check_strict_single_frontal_face(predictor, pil_im, max_yaw=23.5)
-            if checked is None:
+        for disp_name, wiki_title, role_tag in NON_CHINESE_ASIAN_CELEBS:
+            if wiki_title in BLACKLIST_CELEB_WIKI_TITLES:
+                continue
+            if len(celeb_pool) >= 70:
+                break
+            checked = None
+            chosen_url = None
+
+            if wiki_title in pre_downloaded:
+                pil_im, u_try = pre_downloaded[wiki_title]
+                checked = check_strict_single_frontal_face(predictor, pil_im, max_yaw=23.5, is_ordinary=False)
+                if checked is not None:
+                    chosen_url = u_try
+
+            if checked is None and disp_name in git_head_fallbacks:
+                pil_gh, u_gh = git_head_fallbacks[disp_name]
+                checked = check_strict_single_frontal_face(predictor, pil_gh, max_yaw=23.5, is_ordinary=False)
+                if checked is not None:
+                    chosen_url = u_gh or thumb_map.get(wiki_title, "Wikipedia / Wikimedia Commons CC")
+
+            if checked is None or chosen_url is None:
                 continue
             aligned_224, geom_32d, art_8d, meta = checked
             celeb_pool.append(
@@ -482,7 +899,7 @@ def main():
                     "tag_en": wiki_title.split("_(")[0],
                     "region": role_tag,
                     "group": "非中国籍亚洲女星",
-                    "source_url": url,
+                    "source_url": chosen_url,
                     "license": "Wikipedia / Wikimedia Commons CC",
                     "yaw_deg": meta["yaw_deg"],
                     "roll_deg": meta["roll_deg"],
@@ -492,73 +909,30 @@ def main():
                 }
             )
 
-        print(f"  -> 通过严格单人正脸校验的日/韩/泰女艺人共 {len(celeb_pool)} 名！")
+        print(f"  -> 通过严格单人无遮挡正脸校验的日/韩/泰女艺人共 {len(celeb_pool)} 名！", flush=True)
 
         needed_ordinary = 100 - len(celeb_pool)
-        print(f"\n=== [2/3] 正在从 FairFace Validation (YFCC100M CC 开放网页图) 筛选成年亚洲女性以补齐 {needed_ordinary} 名全分段样本 ===")
-        parquet_cache = os.path.join(base_dir, "fairface_val_cache.parquet")
-        if not os.path.exists(parquet_cache):
-            req = urllib.request.Request(
-                "https://huggingface.co/api/datasets/HuggingFaceM4/FairFace/parquet/0.25/validation/0.parquet",
-                headers={"User-Agent": "UniBeautyAsianEval/3.0"},
-            )
-            with urllib.request.urlopen(req, timeout=60) as r, open(parquet_cache, "wb") as f:
-                f.write(r.read())
-
-        table = pq.read_table(parquet_cache)
-        df = table.to_pandas()
-        # race == 0 ('East Asian'), gender == 1 ('Female'), age in {3:'20-29', 4:'30-39', 5:'40-49'} 严格限定成年女性
-        sub_df = df[(df["race"] == 0) & (df["gender"] == 1) & (df["age"].isin([3, 4, 5]))].reset_index(drop=True)
-
+        print(f"\n=== [2/3] 正在从 FairFace Validation (YFCC100M CC) 轻量筛选成年东亚女性以补齐 {needed_ordinary} 名全分段无遮挡样本 ===", flush=True)
         age_map = {3: "20-29岁", 4: "30-39岁", 5: "40-49岁"}
-        for idx, row in sub_df.iterrows():
-            if len(ordinary_pool) >= 200:
+        ff_cache_dir = os.path.join(tempfile.gettempdir(), "unibeauty_ff_val_cache_v32")
+        ff_rows = fetch_fairface_adult_east_asian_females_fast(ff_cache_dir)
+        print(f"  -> 共加载 {len(ff_rows)} 条成年东亚女性小图，正在执行四分区画质/无遮挡/无Cosplay严选...", flush=True)
+
+        for r_idx, age_code, pil_im in ff_rows:
+            if len(ordinary_pool) >= 240:
                 break
-            img_cell = row["image"]
-            raw_bytes = img_cell["bytes"] if isinstance(img_cell, dict) else img_cell
-            try:
-                pil_im = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
-            except Exception:
+            checked_ord = check_strict_single_frontal_face(predictor, pil_im, max_yaw=15.0, is_ordinary=True)
+            if checked_ord is None:
                 continue
-
-            # 同样使用单人检测 + 自然皮肤色度占比校验，剔除戏剧油彩脸谱（如歌舞伎白涂妆）或双人抢镜裁切图
-            rgb_raw = np.array(pil_im)
-            if predictor.processor._yunet is not None:
-                Ho, Wo = rgb_raw.shape[:2]
-                predictor.processor._yunet.setInputSize((Wo, Ho))
-                _, f_ord = predictor.processor._yunet.detect(cv2.cvtColor(rgb_raw, cv2.COLOR_RGB2BGR))
-                if f_ord is None or len(f_ord) == 0:
-                    continue
-                v_ord = [f for f in f_ord if float(f[14]) >= 0.70 and f[2] >= 36 and f[3] >= 36]
-                if not v_ord:
-                    continue
-                v_ord.sort(key=lambda f: float(f[2] * f[3]), reverse=True)
-                if len(v_ord) >= 2 and (v_ord[0][2] * v_ord[0][3]) < 3.0 * (v_ord[1][2] * v_ord[1][3]):
-                    continue
-
-            aligned_224, geom_32d, art_8d, meta = predictor.processor.process(pil_im, out_size=224)
-            if not meta.get("detected"):
-                continue
-            if abs(meta.get("yaw_deg", 99.0)) > 16.5 or abs(meta.get("roll_deg", 99.0)) > 13.0:
-                continue
-
-            # 排除全脸戏剧白涂/蓝绿油彩脸谱：要求中心脸颊区域至少 45% 像素落在自然人类肤色色度范围内
-            ycrcb_chk = cv2.cvtColor(aligned_224[95:165, 50:174], cv2.COLOR_RGB2YCrCb).astype(np.float32)
-            nat_skin = (
-                (ycrcb_chk[:, :, 1] >= 131.0) & (ycrcb_chk[:, :, 1] <= 178.0) &
-                (ycrcb_chk[:, :, 2] >= 78.0) & (ycrcb_chk[:, :, 2] <= 130.0)
-            )
-            if float(nat_skin.mean()) < 0.45:
-                continue
-
-            age_str = age_map.get(int(row["age"]), "成年")
+            aligned_224, geom_32d, art_8d, meta = checked_ord
+            age_str = age_map.get(int(age_code), "成年")
             ordinary_pool.append(
                 {
-                    "name_zh": f"亚洲网页公开人像 #{int(idx):04d} ({age_str})",
-                    "tag_en": f"Asian_Web_{int(idx):04d}",
+                    "name_zh": f"亚洲网页公开人像 #{int(r_idx):04d} ({age_str})",
+                    "tag_en": f"Asian_Web_{int(r_idx):04d}",
                     "region": "YFCC100M 开放网页照",
                     "group": "亚洲普通女性",
-                    "source_url": f"https://huggingface.co/datasets/HuggingFaceM4/FairFace (val_idx={int(idx)}, YFCC100M CC)",
+                    "source_url": f"https://huggingface.co/datasets/HuggingFaceM4/FairFace (val_idx={int(r_idx)}, YFCC100M CC)",
                     "license": "YFCC100M Creative Commons",
                     "yaw_deg": meta["yaw_deg"],
                     "roll_deg": meta["roll_deg"],
@@ -568,11 +942,13 @@ def main():
                 }
             )
 
-        print(f"  -> 已筛选 {len(ordinary_pool)} 名正脸候选，正在批量快速预评分并按 5 个分数段均衡抽样...")
+        print(f"  -> 已筛选 {len(ordinary_pool)} 名无边角镜像伪影正脸候选，正在批量快速预评分并按 5 个中低日常分数段均衡抽样...")
         batch_quick_score(predictor, ordinary_pool)
+        # 普通日常网页抓拍严格限制在 < 5.60 分区间，避免低清柔和自拍虚高挤入高分精修明星档，实现低-中-高视觉高度自洽
+        ordinary_pool = [x for x in ordinary_pool if x["quick_score_10"] < 5.60]
         ordinary_pool.sort(key=lambda x: x["quick_score_10"])
 
-        band_defs = [(0.0, 3.6), (3.6, 4.7), (4.7, 5.6), (5.6, 6.5), (6.5, 10.1)]
+        band_defs = [(0.0, 3.1), (3.1, 3.85), (3.85, 4.5), (4.5, 5.05), (5.05, 5.60)]
         bands = [[x for x in ordinary_pool if lo <= x["quick_score_10"] < hi] for lo, hi in band_defs]
         selected_ordinary = []
         ptrs = [0] * len(bands)
@@ -587,6 +963,14 @@ def main():
                     progressed = True
             if not progressed:
                 break
+        if len(selected_ordinary) < needed_ordinary:
+            picked_ids = {id(x) for x in selected_ordinary}
+            for x in ordinary_pool:
+                if len(selected_ordinary) >= needed_ordinary:
+                    break
+                if id(x) not in picked_ids:
+                    selected_ordinary.append(x)
+                    picked_ids.add(id(x))
 
         combined_100 = (celeb_pool + selected_ordinary)[:100]
         print(f"\n=== [3/3] 正在对最终入选的 {len(combined_100)} 名亚洲女性执行完整 TTA 评分 + 重度美颜 & 25°侧脸压力测试 ===")

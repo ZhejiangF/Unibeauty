@@ -239,8 +239,8 @@ def apply_combined_pose_occlusion(
     return warped, vis_mask
 
 
-def _eval_cubic_bezier(p0, p1, p2, p3, num_pts: int = 160) -> np.ndarray:
-    """计算二维三次贝塞尔平滑曲线采样点 (num_pts, 2)，用于绘制自然垂落的黑发细丝。"""
+def _eval_cubic_bezier(p0, p1, p2, p3, num_pts: int = 64) -> np.ndarray:
+    """计算二维三次贝塞尔平滑曲线采样点 (num_pts, 2)，用于高速绘制自然垂落的黑发细丝。"""
     t = np.linspace(0.0, 1.0, num_pts, dtype=np.float32)[:, None]
     u = 1.0 - t
     pts = (
@@ -411,7 +411,7 @@ def apply_flash_oil_and_cheek_hair(
                     [rng.normal(0.0, 6.5), rng.normal(0.0, 3.0)],
                     [rng.normal(0.0, 8.5), rng.normal(0.0, 2.5)],
                 ], dtype=np.float32)
-                curve = _eval_cubic_bezier(p0 + jitter[0], p1 + jitter[1], p2 + jitter[2], p3 + jitter[3], num_pts=180)
+                curve = _eval_cubic_bezier(p0 + jitter[0], p1 + jitter[1], p2 + jitter[2], p3 + jitter[3], num_pts=64)
                 pts_i32 = np.round(curve).astype(np.int32).reshape((-1, 1, 2))
 
                 if s_i == 0:
@@ -456,7 +456,7 @@ def apply_flash_oil_and_cheek_hair(
                 np.array([xm1, ym1], dtype=np.float32),
                 np.array([xm2, ym2], dtype=np.float32),
                 np.array([x_end, y_end], dtype=np.float32),
-                num_pts=140,
+                num_pts=56,
             )
             pts_i32 = np.round(curve).astype(np.int32).reshape((-1, 1, 2))
             layer = np.zeros((H2, W2), dtype=np.float32)
@@ -479,3 +479,72 @@ def apply_flash_oil_and_cheek_hair(
 
     out_u8 = np.clip(out, 0.0, 255.0).round().astype(np.uint8)
     return out_u8, vis_mask, sev
+
+
+def apply_press_ambient_and_dslr_grain(
+    img_rgb: np.ndarray,
+    severity: float = 0.70,
+    rng: np.random.Generator = None,
+) -> np.ndarray:
+    """
+    模拟红毯/发布会真实生图与棚拍证件照之间的光学域差异（不改变真实五官与皮肤好坏）：
+      1) 室内暗场或侧向聚光灯微阴影渐变（避免暗光女星照片被误判掉分）；
+      2) 单反镜头 Unsharp-Mask 微锐化与传感器微颗粒；
+      3) 轻微暖黄/冷青现场白平衡色温漂移。
+    训练约束：预测颜值分应与柔和棚拍原图保持一致。
+    """
+    if rng is None:
+        rng = np.random.default_rng()
+
+    H, W = img_rgb.shape[:2]
+    sev = float(np.clip(severity, 0.20, 1.0))
+    out = img_rgb.astype(np.float32) / 255.0
+
+    # 1. 暗场环境光或轻微方向性光影
+    gamma = float(rng.uniform(1.05, 1.12 + 0.24 * sev))
+    out = np.clip(out ** gamma, 0.0, 1.0)
+    if rng.random() < 0.70:
+        xs = np.linspace(0.0, 1.0, W, dtype=np.float32)[None, :]
+        if rng.integers(0, 2) == 0:
+            xs = 1.0 - xs
+        grad_light = (1.0 - 0.14 * sev) + (0.20 * sev) * xs
+        out = np.clip(out * grad_light[:, :, None], 0.0, 1.0)
+
+    # 2. 现场白平衡微偏移
+    wb_r = float(rng.uniform(1.0 - 0.05 * sev, 1.0 + 0.06 * sev))
+    wb_b = float(rng.uniform(1.0 - 0.06 * sev, 1.0 + 0.05 * sev))
+    out[:, :, 0] = np.clip(out[:, :, 0] * wb_r, 0.0, 1.0)
+    out[:, :, 2] = np.clip(out[:, :, 2] * wb_b, 0.0, 1.0)
+
+    # 3. 单反镜头微锐化 + 高感颗粒
+    blur = cv2.GaussianBlur(out, (3, 3), 0.9)
+    out = np.clip(out + (0.35 + 0.55 * sev) * (out - blur), 0.0, 1.0)
+    noise = rng.normal(0.0, (0.008 + 0.014 * sev), size=out.shape).astype(np.float32)
+    out = np.clip(out + noise, 0.0, 1.0)
+    return (out * 255.0).round().astype(np.uint8)
+
+
+def apply_low_quality_blur_dark(
+    img_rgb: np.ndarray,
+    severity: float = 0.80,
+    rng: np.random.Generator = None,
+) -> np.ndarray:
+    """
+    模拟极低画质严重失焦模糊 + 欠曝暗沉废片 (lap_var < 22, lum < 75)：
+    用于正则化约束模型在无法看清五官细节的严重模糊黑图上绝不能幻觉出 6.0+ 的高分！
+    """
+    if rng is None:
+        rng = np.random.default_rng()
+
+    H, W = img_rgb.shape[:2]
+    sev = float(np.clip(severity, 0.40, 1.0))
+    small_sz = max(28, int(round(62 - 28 * sev)))
+    tiny = cv2.resize(img_rgb, (small_sz, small_sz), interpolation=cv2.INTER_AREA)
+    blurry = cv2.resize(tiny, (W, H), interpolation=cv2.INTER_LINEAR)
+    blurry = cv2.GaussianBlur(blurry, (7, 7), 1.4 + 1.2 * sev)
+
+    out = blurry.astype(np.float32) * float(rng.uniform(0.36, 0.62 - 0.14 * sev))
+    blotch = rng.normal(0.0, 6.0 + 6.0 * sev, size=(H // 4, W // 4, 3)).astype(np.float32)
+    blotch_up = cv2.resize(blotch, (W, H), interpolation=cv2.INTER_LINEAR)
+    out = np.clip(out + blotch_up, 0.0, 255.0)
+    return out.round().astype(np.uint8)
